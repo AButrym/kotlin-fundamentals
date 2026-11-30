@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 8: object: одинак і анонімні об’єкти</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 8 з 13 · ~8 хв</p>
+  <h1>object: одинак і анонімні об’єкти</h1>
+  <p class="subtitle">Клас, що має рівно один екземпляр, і об’єкт «на місці» без імені.</p>
+</header>
+
+<h2>1. Оголошення object</h2>
+<p>Бувають сутності, які в програмі потрібні в <strong>єдиному</strong> екземплярі: журнал, налаштування, генератор. Замість «створити клас і обережно тримати один об’єкт» Kotlin пропонує <a href="../../../glossary/index.html#object"><code>object</code></a> — клас, екземпляр якого створює сама мова:</p>
+<pre><code>object GameLog {
+    private val lines = mutableListOf&lt;String&gt;()
+
+    fun add(message: String) {
+        lines.add("${lines.size + 1}. $message")
+    }
+
+    fun dump() { for (l in lines) println(l) }
+
+    val size: Int
+        get() = lines.size
+}
+
+GameLog.add("старт")           // звертаємось одразу за іменем — без дужок і new
+GameLog.add("хід X")
+GameLog.dump()                 // 1. старт / 2. хід X</code></pre>
+<ul>
+  <li>Нічого створювати не треба: <code>GameLog</code> — це вже готовий об’єкт.</li>
+  <li>Об’єкт створюється <strong>ліниво</strong> — при першому зверненні. Блок <code>init</code> усередині виконається один раз.</li>
+  <li>У нього є властивості, методи, <code>init</code>, <code>private</code>-члени — як у звичайного класу, лише без конструктора.</li>
+  <li>Об’єкт можна <strong>наслідувати/реалізовувати</strong>: <code>object FirstFree : Strategy { … }</code> — зручний спосіб зробити «безстанову» реалізацію інтерфейсу.</li>
+</ul>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Скільки екземплярів <code>GameLog</code> існує в програмі?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Стільки, скільки разів ми звернулись до <code>GameLog</code></button>
+    <button class="quiz-option" data-choice="B">Рівно один</button>
+    <button class="quiz-option" data-choice="C">Жодного, поки не викликати <code>GameLog()</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: object — це клас і його єдиний екземпляр водночас." data-wrong="Ні: екземпляр один, створює його мова при першому зверненні; створити ще один не можна."></p>
+</div>
+<div class="warn">Глобальний «одинак» зручний, але має ціну: його стан бачить усе, тому важко стежити, хто його змінює, і важко тестувати. Використовуйте <code>object</code> для справді єдиних речей (журнал, константи, реалізації без стану), а не як «глобальну змінну на всі випадки».</div>
+<h2>2. data object</h2>
+<p>Звичайний <code>object</code> на екрані виглядає як <code>Unset@1b2c3d</code>. Якщо потрібен гарний вивід (а в sealed-ієрархіях це майже завжди так), пишуть <a href="../../../glossary/index.html#data-object"><code>data object</code></a>:</p>
+<pre><code>data object Unset
+println(Unset)           // Unset</code></pre>
+<h2>3. object-вираз: анонімний об’єкт</h2>
+<p>Іноді потрібен <strong>одноразовий</strong> об’єкт, що реалізує інтерфейс, без вигадування імені для класу. Це <a href="../../../glossary/index.html#object-expression">object-вираз</a> — <code>object : Тип { … }</code>, який дає значення тут і зараз:</p>
+<pre><code>interface Strategy {
+    fun choose(free: List&lt;Int&gt;): Int
+}
+
+val last = object : Strategy {
+    override fun choose(free: List&lt;Int&gt;): Int = free.last()
+}
+println(last.choose(listOf(4, 7, 8)))     // 8</code></pre>
+<p>Анонімний об’єкт може <strong>захоплювати</strong> змінні навколо себе, на відміну від <code>object</code>-оголошення:</p>
+<pre><code>var calls = 0
+val counting = object : Strategy {
+    override fun choose(free: List&lt;Int&gt;): Int {
+        calls++                           // бачить змінну calls ззовні
+        return free.first()
+    }
+}
+counting.choose(listOf(1)); counting.choose(listOf(2))
+println(calls)                            // 2</code></pre>
+<p>Порівняйте: ви вже передавали «шматок поведінки» у <a href="../../m04-functions/lessons/0005-funktsionalni-typy-lambda.html">лямбдах</a> — їх зручно використовувати, коли інтерфейс має <strong>один</strong> метод. Object-вираз потрібен, коли методів кілька або треба ще й зберігати стан.</p>
+<div class="quiz" data-answer="ім’я типу|тип|strategy">
+  <div class="q">Що записують після <code>object :</code> у виразі, щоб він реалізував інтерфейс <code>Strategy</code>: ім’я типу чи слово <code>class</code>?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Створіть <code>object IdGenerator</code> з методом <code>next(): Int</code>, що кожного разу повертає на 1 більше. Створіть <code>object Logger2</code> із <code>fun log(msg: String)</code> і лічильником записів. Окремо створіть object-вираз, що реалізує <code>interface Greeter { fun greet(): String }</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/MdND-LI0I?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/MdND-LI0I?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-enum-sealed-object-companion.html">«enum, sealed, object, companion — шпаргалка»</a> (уроки 6–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0007-sealed.html">← Попередній урок</a> · <a href="0009-companion-detali.html">Наступний урок: Companion object: деталі →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

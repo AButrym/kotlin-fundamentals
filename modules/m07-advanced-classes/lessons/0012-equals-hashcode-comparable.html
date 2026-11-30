@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 12: equals, hashCode, Comparable і тип Any</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 12 з 13 · ~10 хв</p>
+  <h1>equals, hashCode, Comparable і тип Any</h1>
+  <p class="subtitle">Як об’єкти порівнюються й упорядковуються — і чому множини й словники інколи «гублять» об’єкти.</p>
+</header>
+
+<h2>1. Що дає Any</h2>
+<p>Як ви знаєте з <a href="../../m05-classes/lessons/0007-uspadkuvannya.html">модуля «Класи»</a>, усі класи неявно успадковують <a href="../../../glossary/index.html#any-type"><code>Any</code></a>. Із нього вони беруть три методи: <code>toString()</code>, <code>equals(other)</code> і <code>hashCode()</code>. Реалізація за замовчуванням у <code>equals</code> порівнює <strong>посилання</strong> — це та ж <code>===</code>, яку ми розбирали в <a href="../../m05-classes/lessons/0005-posylannya-ta-rivnist.html">уроці про рівність</a>:</p>
+<pre><code>class PlainPoint(val x: Int, val y: Int)
+
+println(PlainPoint(1, 2) == PlainPoint(1, 2))      // false — два різних об’єкти</code></pre>
+<h2>2. Контракт equals і hashCode</h2>
+<p>Щоб <code>==</code> порівнював об’єкти <strong>за вмістом</strong>, перевизначають <code>equals</code>. Але це лише половина: у Kotlin і Java діє <a href="../../../glossary/index.html#equals-hashcode">контракт</a>:</p>
+<ul>
+  <li>якщо <code>a == b</code>, то <code>a.hashCode() == b.hashCode()</code> (<strong>обов’язково</strong>);</li>
+  <li>обернене не вимагається: різні об’єкти можуть мати однаковий hashCode (це «колізія»).</li>
+</ul>
+<p>Чому це важливо? Множини (<code>Set</code>) і словники (<code>Map</code>) шукають елемент <strong>спочатку за hashCode</strong>, а вже потім перевіряють <code>equals</code>. Якщо hashCode різний — <code>equals</code> навіть не буде викликано:</p>
+<pre><code>class EqOnly(val x: Int) {
+    override fun equals(other: Any?): Boolean = other is EqOnly &amp;&amp; other.x == x
+}
+
+println(EqOnly(1) == EqOnly(1))                          // true
+println(setOf(EqOnly(1)).contains(EqOnly(1)))            // false (!)
+
+class GoodPoint(val x: Int, val y: Int) {
+    override fun equals(other: Any?): Boolean =
+        other is GoodPoint &amp;&amp; other.x == x &amp;&amp; other.y == y
+    override fun hashCode(): Int = 31 * x + y
+}
+
+println(setOf(GoodPoint(1, 2)).contains(GoodPoint(1, 2)))   // true</code></pre>
+<div class="callout">Бачите <code>Any?</code> у <code>equals(other: Any?)</code>? Знак питання — nullable-тип (модуль 2): параметр може бути і <code>null</code>. Перевірка <code>other is GoodPoint</code> відсіює і <code>null</code>, і чужі типи, а після неї працює <a href="../../../glossary/index.html#smart-cast">smart cast</a>.</div>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Клас перевизначив <code>equals</code>, але не <code>hashCode</code>. Що найімовірніше станеться з <code>setOf(a).contains(b)</code>, якщо <code>a == b</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>true</code>, бо <code>equals</code> же перевизначено</button>
+    <button class="quiz-option" data-choice="B"><code>false</code>, бо hashCode різний і <code>equals</code> навіть не викликається</button>
+    <button class="quiz-option" data-choice="C">Помилка компіляції</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: множина спершу порівнює hashCode. Завжди перевизначайте equals і hashCode разом." data-wrong="Ні: Kotlin не заборонить такий клас, але множина шукатиме за hashCode — і не знайде «рівний» об’єкт."></p>
+</div>
+<h2>3. data class робить усе сам</h2>
+<p>Пам’ятаєте <a href="../../m05-classes/lessons/0009-data-class.html"><code>data class</code></a>? Це якраз той випадок, коли <code>equals</code> і <code>hashCode</code> генеруються за <strong>всіма властивостями первинного конструктора</strong> — тож писати їх вручну майже ніколи не доводиться:</p>
+<pre><code>data class DataPoint(val x: Int, val y: Int)
+
+println(setOf(DataPoint(1, 2)).contains(DataPoint(1, 2)))    // true
+val map = mapOf(DataPoint(0, 0) to "центр")
+println(map[DataPoint(0, 0)])                                // центр</code></pre>
+<p>Вручну <code>equals</code>/<code>hashCode</code> потрібні, коли в порівнянні мають брати участь лише <strong>деякі</strong> поля (наприклад, лише <code>id</code>) або клас не може бути <code>data class</code>.</p>
+<div class="quiz" data-answer="data class|data">
+  <div class="q">Який клас Kotlin генерує <code>equals</code> і <code>hashCode</code> автоматично за властивостями конструктора?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>4. Comparable: порядок об’єктів</h2>
+<p><code>equals</code> каже «рівні чи ні». Щоб об’єкти ще й <strong>упорядковувати</strong> (сортувати, порівнювати через <code>&lt;</code>), клас реалізує інтерфейс <a href="../../../glossary/index.html#comparable"><code>Comparable</code></a> — з єдиним методом <code>compareTo</code>:</p>
+<pre><code>class Version(val major: Int, val minor: Int) : Comparable&lt;Version&gt; {
+    override fun compareTo(other: Version): Int =
+        if (major != other.major) major.compareTo(other.major) else minor.compareTo(other.minor)
+
+    override fun toString() = "$major.$minor"
+}
+
+val versions = listOf(Version(1, 10), Version(1, 2), Version(0, 9))
+println(versions.sorted())                    // [0.9, 1.2, 1.10]
+println(Version(1, 2) &lt; Version(1, 10))       // true
+println(versions.max())                       // 1.10</code></pre>
+<p><code>Comparable&lt;Version&gt;</code> — запис у кутових дужках (<a href="../../../glossary/index.html#generics">generics</a>) читайте як «порівнюється з <code>Version</code>». Результат <code>compareTo</code>: від’ємне число — <code>this</code> менший, <code>0</code> — рівні, додатне — <code>this</code> більший. Для вбудованих типів (<code>Int</code>, <code>String</code>) цей інтерфейс уже реалізовано — тому працюють <code>sorted()</code> і <code>&lt;</code>.</p>
+<h2>5. Короткий вступ до типів Any, Unit, Nothing</h2>
+<ul>
+  <li><code>Any</code> — корінь усіх <strong>ненульових</strong> типів; <code>Any?</code> — корінь усіх, включно з <code>null</code>.</li>
+  <li><code>Unit</code> — «нічого корисного не повернуто» (ви його знаєте з <a href="../../m04-functions/lessons/0001-funktsii-osnovy.html">функцій без результату</a>).</li>
+  <li><code>Nothing</code> — тип виразу, що <strong>ніколи не завершується нормально</strong>: <code>TODO("потім")</code> або <code>throw …</code> (<a href="../../../glossary/index.html#exception">винятки</a> — у модулі 9). Тому його можна підставити куди завгодно.</li>
+</ul>
+
+<h2>6. Практика</h2>
+
+<div class="callout">Створіть <code>class Money(val amount: Int, val currency: String)</code> і порівняйте два однакових значення через <code>==</code>. Додайте <code>equals</code>/<code>hashCode</code> і перевірте <code>setOf(...)</code>. Потім зробіть його <code>Comparable</code> за <code>amount</code> (для однакової валюти), відсортуйте список і виведіть найбільше значення через <code>max()</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/DuM2lYbPI?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/DuM2lYbPI?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-vkladeni-vydymist-equals-proiekt.html">«Вкладені класи, видимість, equals/Comparable, проєкт — шпаргалка»</a> (уроки 10–13).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0011-vydymist-protected-internal.html">← Попередній урок</a> · <a href="0013-tic-tac-toe.html">Наступний урок: Підсумок: хрестики-нулики →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

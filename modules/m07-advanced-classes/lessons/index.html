@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Kotlin Fundamentals — Просунуті класи</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="breadcrumbs"><a href="../../../index.html">Карта курсу</a><span class="sep">/</span>М07 · Просунуті класи · <a href="../../../glossary/index.html">Індекс термінів</a></nav>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals</p>
+  <h1>Модуль «Просунуті класи»</h1>
+  <p class="subtitle">13 коротких уроків (≤10 хв кожен). Проходьте по порядку. Наскрізна лінія — рушій гри «хрестики-нулики»: спершу на enum (урок 6), потім на sealed-ієрархіях (урок 7), у кінці — повна гра з гравцями-стратегіями (урок 13).</p>
+</header>
+
+<div class="callout"><strong>Що потрібно знати перед початком:</strong> класи, успадкування, поліморфізм, <code>data class</code> та companion (модуль 5), функції й лямбди (модуль 4), колекції — <code>List</code>, <code>Set</code>, <code>Map</code> (модуль 6), null-безпека (модуль 2). У цьому модулі ми поглиблюємо те, що в модулі «Класи» навмисно було відкладено.</div>
+
+<h2>Блок 1 · Успадкування, контракти й делегування</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>1</td>
+    <td><a href="0001-open-final-poryadok-init.html">open, final і порядок ініціалізації</a></td>
+    <td>open, final, final override, порядок ініціалізації, пастка open-члена в init.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td><a href="0002-abstract-class.html">Абстрактні класи</a></td>
+    <td>abstract class, abstract-члени, шаблонний метод.</td>
+    <td>~7 хв</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td><a href="0003-interface-osnovy.html">Інтерфейси: основи</a></td>
+    <td>interface, кілька інтерфейсів, залежність від інтерфейсу, is.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>4</td>
+    <td><a href="0004-interface-default-konflikty.html">Інтерфейси: реалізація за замовчуванням і конфлікти</a></td>
+    <td>Методи й властивості за замовчуванням, конфлікти, <code>super&lt;Тип&gt;</code>, abstract class чи interface.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>5</td>
+    <td><a href="0005-kompozytsiya-delegation.html">Композиція та делегування за допомогою by</a></td>
+    <td>Композиція, делегування вручну, <code>by</code>, кілька делегатів, пастка перевизначень.</td>
+    <td>~10 хв</td>
+  </tr>
+</table>
+<h2>Блок 2 · Замкнені набори та одинаки</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>6</td>
+    <td><a href="0006-enum-class.html">enum class: фіксований набір значень</a></td>
+    <td>enum, entries/name/ordinal/valueOf, поля й методи, вичерпний when; v1 рушія.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>7</td>
+    <td><a href="0007-sealed.html">sealed-ієрархії</a></td>
+    <td>sealed interface/class, data object, вичерпний when без else, smart cast; v2 рушія.</td>
+    <td>~10 хв</td>
+  </tr>
+  <tr>
+    <td>8</td>
+    <td><a href="0008-object.html">object: одинак і анонімні об’єкти</a></td>
+    <td>object-одинак, data object, object-вираз, захоплення змінних.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>9</td>
+    <td><a href="0009-companion-detali.html">Companion object: деталі</a></td>
+    <td>Фабрики й private constructor, іменований companion, companion-інтерфейс, companion в інтерфейсі.</td>
+    <td>~8 хв</td>
+  </tr>
+</table>
+<h2>Блок 3 · Структура, видимість і порівняння</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>10</td>
+    <td><a href="0010-vkladeni-klasy.html">Вкладені, inner і локальні класи</a></td>
+    <td>Вкладені та inner-класи, private-вкладені, локальні класи.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>11</td>
+    <td><a href="0011-vydymist-protected-internal.html">Модифікатори видимості: protected і internal</a></td>
+    <td>public/private/protected/internal, private set, private-конструктор.</td>
+    <td>~7 хв</td>
+  </tr>
+  <tr>
+    <td>12</td>
+    <td><a href="0012-equals-hashcode-comparable.html">equals, hashCode, Comparable і тип Any</a></td>
+    <td>equals/hashCode і контракт, Comparable, Any/Unit/Nothing.</td>
+    <td>~10 хв</td>
+  </tr>
+</table>
+<h2>Блок 4 · Підсумок: хрестики-нулики</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>13</td>
+    <td><a href="0013-tic-tac-toe.html">Підсумок: хрестики-нулики</a></td>
+    <td>Рушій, гравці-стратегії, журнал, декоратор через <code>by</code>; повторення модуля.</td>
+    <td>~10 хв</td>
+  </tr>
+</table>
+
+<h3 style="margin-top:32px">Що навмисно відкладено</h3>
+<table>
+  <tr><th>Тема</th><th>Де вивчатиметься</th></tr>
+  <tr><td>extension-функції (наприклад, <code>Player.next</code>), scope-функції, перевантаження операторів, <code>fun interface</code></td><td><a href="../../../glossary/index.html#extension-function">модуль 8</a></td></tr>
+  <tr><td>generics, <code>typealias</code>, винятки та <code>Result</code>, <code>lateinit</code></td><td><a href="../../../glossary/index.html#generics">generics</a> · <a href="../../../glossary/index.html#exception">винятки</a> — модуль 9</td></tr>
+  <tr><td>делегування властивостей (<code>by lazy</code> тощо)</td><td><a href="../../../glossary/index.html#property-delegation">модуль 9</a></td></tr>
+</table>
+
+<h3 style="margin-top:32px">Довідкові матеріали</h3>
+<table>
+  <tr><th>Документ</th><th>Опис</th></tr>
+  <tr><td><a href="../reference/0001-open-abstract-interface-delegation.html">open, abstract, interface, делегування — шпаргалка</a></td><td>open/final, abstract, interface, делегування (уроки 1–5)</td></tr>
+  <tr><td><a href="../reference/0002-enum-sealed-object-companion.html">enum, sealed, object, companion — шпаргалка</a></td><td>enum, sealed, object, companion (уроки 6–9)</td></tr>
+  <tr><td><a href="../reference/0003-vkladeni-vydymist-equals-proiekt.html">Вкладені класи, видимість, equals/Comparable, проєкт — шпаргалка</a></td><td>вкладені класи, видимість, порівняння, проєкт (уроки 10–13)</td></tr>
+</table>
+
+<p><a href="../../m06-collections/lessons/index.html">← Попередній модуль: Колекції</a> · <a href="../../../glossary/index.html#extension-function">Наступний модуль: Просунуті функції →</a></p>
+
+</div>
+</body>
+</html>

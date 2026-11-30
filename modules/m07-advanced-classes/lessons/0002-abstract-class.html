@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 2: Абстрактні класи</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 2 з 13 · ~7 хв</p>
+  <h1>Абстрактні класи</h1>
+  <p class="subtitle">Базовий клас, який описує «що», але лишає «як» нащадкам.</p>
+</header>
+
+<h2>1. Проблема «абстрактної» тварини</h2>
+<p>У <a href="../../m05-classes/lessons/0007-uspadkuvannya.html">модулі «Класи»</a> ми писали <code>open fun sound(): String = "..."</code> для <code>Animal</code>. Але що таке «просто тварина»? Її не існує: є собаки, коти, корови. Метод <code>sound()</code> у базовому класі змушений вигадувати безглузду реалізацію, а <code>Animal("X")</code> можна створити, хоча це нонсенс.</p>
+<p><a href="../../../glossary/index.html#abstract-class">Абстрактний клас</a> (<code>abstract class</code>) вирішує обидві проблеми: <strong>створити його об’єкт не можна</strong>, а члени без реалізації він <strong>вимагає</strong> від нащадків.</p>
+<h2>2. abstract class і abstract-члени</h2>
+<pre><code>abstract class Shape(val name: String) {
+    abstract val sides: Int                       // абстрактна властивість
+    abstract fun area(): Int                      // метод без тіла
+
+    fun describe(): String =                      // звичайний метод із тілом
+        "$name: сторін $sides, площа ${area()}"
+}
+
+class Rect(private val w: Int, private val h: Int) : Shape("Прямокутник") {
+    override val sides = 4
+    override fun area() = w * h
+}
+
+class Triangle(private val base: Int, private val height: Int) : Shape("Трикутник") {
+    override val sides = 3
+    override fun area() = base * height / 2
+}</code></pre>
+<ul>
+  <li><code>abstract fun area(): Int</code> — <strong>без тіла</strong>: лише підпис. Кожен непохідний (конкретний) нащадок зобов’язаний його реалізувати з <code>override</code>, інакше помилка компіляції.</li>
+  <li><code>abstract</code> члени автоматично <code>open</code> — писати <code>open</code> додатково не треба.</li>
+  <li>Усе інше — звичайний клас: конструктор, властивості зі станом (<code>name</code>), методи з тілом (<code>describe</code>).</li>
+</ul>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що станеться при <code>val s = Shape("Фігура")</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Створиться фігура з порожньою площею</button>
+    <button class="quiz-option" data-choice="B">Помилка компіляції: абстрактний клас не можна створити</button>
+    <button class="quiz-option" data-choice="C">Помилка виконання при виклику <code>area()</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: компілятор забороняє створювати екземпляри абстрактних класів." data-wrong="Ні: це відсікається ще на етапі компіляції — об’єкт «абстрактної фігури» просто не з’явиться."></p>
+</div>
+<h2>3. Шаблонний метод: найкорисніший прийом</h2>
+<p>Зверніть увагу на <code>describe()</code>: він уже написаний у базовому класі й викликає <code>area()</code> та <code>sides</code>, яких там ще нема. Кожен нащадок підставляє свої. Базовий клас задає <strong>скелет алгоритму</strong>, нащадки — <strong>деталі</strong>; це працює завдяки <a href="../../m05-classes/lessons/0008-polimorfizm.html">поліморфізму</a>:</p>
+<pre><code>val shapes: List&lt;Shape&gt; = listOf(Rect(3, 4), Triangle(6, 3))
+for (s in shapes) println(s.describe())
+// Прямокутник: сторін 4, площа 12
+// Трикутник: сторін 3, площа 9</code></pre>
+<p>Код, що працює зі списком <code>Shape</code>, не знає ні про <code>Rect</code>, ні про <code>Triangle</code>; новий клас <code>Circle</code> не вимагатиме змін у цьому коді.</p>
+<h2>4. Правила коротко</h2>
+<ul>
+  <li>Абстрактний клас можна успадковувати (він і створений для цього) — <code>abstract class</code> вже «відкритий», <code>open</code> не потрібен.</li>
+  <li>Клас може успадкувати <strong>лише один</strong> клас, абстрактний чи ні.</li>
+  <li>Нащадок, який не реалізував усі абстрактні члени, сам має бути <code>abstract</code>.</li>
+  <li>Абстрактний клас <strong>може мати стан</strong> (властивості з полями) — на відміну від інтерфейсів, до яких ми перейдемо в <a href="0003-interface-osnovy.html">наступному уроці</a>.</li>
+</ul>
+<div class="quiz" data-answer="abstract">
+  <div class="q">Яке ключове слово ставлять перед <code>fun area(): Int</code>, щоб оголосити метод без тіла в абстрактному класі?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Створіть <code>abstract class Employee(val name: String)</code> з <code>abstract fun salary(): Int</code> і методом <code>report()</code>, що друкує ім’я та зарплату. Додайте <code>Manager</code> (оклад + бонус) і <code>Developer</code> (годинна ставка × години). Складіть список із кількох працівників і виведіть сумарну зарплату.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/U6am0XU_S?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/U6am0XU_S?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-open-abstract-interface-delegation.html">«open, abstract, interface, делегування — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0001-open-final-poryadok-init.html">← Попередній урок</a> · <a href="0003-interface-osnovy.html">Наступний урок: Інтерфейси: основи →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>
