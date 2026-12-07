@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 2: Правила extension-функцій і властивості</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 2 з 11 · ~8 хв</p>
+  <h1>Правила extension-функцій і властивості</h1>
+  <p class="subtitle">Де extension «програє» методу, чому він не поліморфний і як додати властивість чи обробити null.</p>
+</header>
+
+<h2>1. Правило 1: метод класу завжди виграє</h2>
+<p>Якщо в класі вже є метод з такою самою назвою й параметрами, extension з тим самим підписом <strong>ніколи не буде викликаний</strong>. Компілятор про це попередить:</p>
+<pre><code>class Box {
+    fun size(): Int = 1
+}
+
+fun Box.size(): Int = 99     // warning: extension is shadowed by a member
+
+Box().size()                 // 1</code></pre>
+<p>Тобто extension не може «зламати» чужий клас: те, що написав автор класу, має пріоритет.</p>
+<h2>2. Правило 2: extension не поліморфний</h2>
+<p>Це найважливіша відмінність. Метод класу з <a href="../../../glossary/index.html#polymorphism">поліморфізмом</a> вибирається під час виконання за <strong>реальним типом</strong> об’єкта. Extension — на етапі компіляції за <strong>типом змінної</strong>:</p>
+<pre><code>open class Shape { open fun name() = "Shape" }
+class Circle : Shape() { override fun name() = "Circle" }
+
+fun Shape.describe() = "Я фігура"
+fun Circle.describe() = "Я коло"
+
+val s: Shape = Circle()
+s.name()           // Circle   — метод, поліморфізм
+s.describe()       // Я фігура — extension: тип змінної Shape
+Circle().describe() // Я коло</code></pre>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що надрукує <code>s.describe()</code> для <code>val s: Shape = Circle()</code> у прикладі вище?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Я коло</button>
+    <button class="quiz-option" data-choice="B">Я фігура</button>
+    <button class="quiz-option" data-choice="C">Помилка компіляції</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: extension вибирається за статичним типом Shape. Якщо потрібен поліморфізм — це метод класу." data-wrong="Ні: extension не бере участі в поліморфізмі. Тип змінної — Shape, тож викликається Shape.describe()."></p>
+</div>
+<h2>3. Правило 3: немає доступу до private</h2>
+<p>Extension живе поза класом, тому бачить лише те саме, що й будь-який зовнішній код — тільки <code>public</code> (і <code>internal</code> у межах модуля):</p>
+<pre><code>class Account(private val pin: Int)
+
+// fun Account.leak(): Int = pin    // помилка: pin — private</code></pre>
+<div class="quiz" data-answer="ні|Ні|нi">
+  <div class="q">Чи може extension-функція прочитати <code>private</code>-властивість класу? (так/ні)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>4. Extension-властивості</h2>
+<p>Так само можна додати властивість — але <strong>без поля</strong>: лише <code>get</code> (у <code>val</code>) та <code>set</code> (у <code>var</code>). Зберігати значення нема де, бо клас не змінюється:</p>
+<pre><code>val String.lastChar: Char
+    get() = this[length - 1]
+
+"Kotlin".lastChar    // n</code></pre>
+<p>Ви вже користувались такими властивостями з бібліотеки: <code>list.indices</code>, <code>string.lastIndex</code>.</p>
+<h2>5. Nullable receiver</h2>
+<p>Receiver може бути nullable-типом: <code>String?</code>. Тоді функцію можна викликати й на <code>null</code> — без <code>?.</code>:</p>
+<pre><code>fun String?.orDash(): String = this ?: "—"    // this тут може бути null
+
+val name: String? = null
+name.orDash()     // —
+"Оля".orDash()    // Оля</code></pre>
+<p>Так працюють <code>isNullOrEmpty()</code>, <code>orEmpty()</code> і <code>toString()</code> для <code>Any?</code>. Усередині такої функції <code>this</code> має тип <code>String?</code>, тож діють правила <a href="../../../glossary/index.html#null-safety">null-безпеки</a>: <code>?:</code>, <code>?.</code>, перевірка на <code>null</code> із <a href="../../../glossary/index.html#smart-cast">smart cast</a>.</p>
+
+<h2>6. Практика</h2>
+
+<div class="callout">Додайте до <code>String</code> extension-властивість <code>val String.wordCount: Int</code> і до <code>Int</code> — <code>val Int.isOdd: Boolean</code>. Напишіть <code>fun String?.safeLength(): Int</code> (0 для null). Експериментально: оголосіть extension з тим самим ім’ям, що й метод <code>String</code> (наприклад, <code>fun String.compareTo(other: String): Int</code>), і подивіться на попередження.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l02-extension-rules">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>open class Shape {
+    open fun name(): String = "Shape"
+}
+
+class Circle : Shape() {
+    override fun name(): String = "Circle"
+}
+
+fun Shape.describe(): String = "Я фігура"
+fun Circle.describe(): String = "Я коло"
+
+class Box {
+    fun size(): Int = 1
+}
+
+fun Box.size(): Int = 99                                  // тінь: метод класу завжди виграє
+
+class Account(private val pin: Int) {
+    fun check(p: Int): Boolean = p == pin
+}
+// fun Account.hack(): Int = pin                          // помилка: pin — private, extension його не бачить
+
+val String.lastChar: Char                                 // extension-властивість: лише getter, без поля
+    get() = this[length - 1]
+
+fun String?.orDash(): String = this ?: "—"                // receiver може бути null
+
+fun main() {
+    val s: Shape = Circle()
+    println(s.name())                                     // Circle  — поліморфізм (метод класу)
+    println(s.describe())                                 // Я фігура — extension: за ТИПОМ ЗМІННОЇ
+    println(Circle().describe())                          // Я коло
+
+    println(Box().size())                                 // 1 — виграв метод класу
+
+    println("Kotlin".lastChar)                            // n
+
+    val name: String? = null
+    println(name.orDash())                                // —
+    println("Оля".orDash())                               // Оля
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-extension-scope-funktsii.html">«Extension, receiver, scope-функції — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0001-extension-funktsii.html">← Попередній урок</a> · <a href="0003-lambda-z-receiver.html">Наступний урок: Лямбди з receiver і міні-DSL →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

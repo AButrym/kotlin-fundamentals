@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 3: Інтерфейси: основи</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 3 з 13 · ~8 хв</p>
+  <h1>Інтерфейси: основи</h1>
+  <p class="subtitle">Контракт без стану: що вміє об’єкт, не кажучи, як саме.</p>
+</header>
+
+<h2>1. Навіщо потрібен інтерфейс</h2>
+<p><a href="../../../glossary/index.html#interface">Інтерфейс</a> (<code>interface</code>) описує <strong>набір можливостей</strong>: підписи методів і властивостей. Реалізація — справа класів. Код, що працює з інтерфейсом, не залежить від конкретних класів, тому їх можна підміняти.</p>
+<pre><code>interface Logger {
+    fun log(message: String)
+}
+
+class ConsoleLogger : Logger {
+    override fun log(message: String) = println("[console] $message")
+}
+
+class PrefixLogger(private val prefix: String) : Logger {
+    override fun log(message: String) = println("[$prefix] $message")
+}</code></pre>
+<p>Після двокрапки — ім’я інтерфейсу <strong>без дужок</strong> (інтерфейс не має конструктора, тож викликати нічого). Усі члени реалізуються з <code>override</code>.</p>
+<h2>2. Залежність від інтерфейсу</h2>
+<p>Справжня користь — у класах, які <strong>користуються</strong> можливістю:</p>
+<pre><code>class Service(private val logger: Logger) {
+    fun run() {
+        logger.log("старт")
+        logger.log("готово")
+    }
+}
+
+Service(ConsoleLogger()).run()          // [console] старт / [console] готово
+Service(PrefixLogger("app")).run()      // [app] старт / [app] готово</code></pre>
+<p><code>Service</code> нічого не знає про те, куди йдуть повідомлення. Захочете писати у файл — додасте ще один клас, <code>Service</code> не зміниться. Так само легко зробити «логер для тестів», що збирає повідомлення у список:</p>
+<pre><code>class MemoryLogger : Logger {
+    val lines = mutableListOf&lt;String&gt;()
+    override fun log(message: String) { lines.add(message) }
+}</code></pre>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q"><code>class Service(private val logger: Logger)</code> — що це означає для <code>Service</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>Service</code> працює з будь-яким класом, який реалізує <code>Logger</code></button>
+    <button class="quiz-option" data-choice="B"><code>Service</code> сам є <code>Logger</code></button>
+    <button class="quiz-option" data-choice="C"><code>Service</code> може працювати лише з <code>ConsoleLogger</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: параметр має тип інтерфейсу, тож підійде будь-яка реалізація." data-wrong="Ні: тип параметра — інтерфейс, а не конкретний клас; це і є сенс «залежності від контракту»."></p>
+</div>
+<h2>3. Кілька інтерфейсів одразу</h2>
+<p>Клас може наслідувати лише один клас, але реалізувати <strong>скільки завгодно</strong> інтерфейсів — вони перелічуються через кому:</p>
+<pre><code>interface Flyer { fun fly(): String }
+interface Swimmer {
+    val speed: Int                                // властивість: реалізація її надає
+    fun swim(): String
+}
+
+class Duck : Flyer, Swimmer {
+    override val speed = 2
+    override fun fly() = "качка летить"
+    override fun swim() = "качка пливе зі швидкістю $speed"
+}
+
+class Fish : Swimmer {
+    override val speed = 5
+    override fun swim() = "риба пливе зі швидкістю $speed"
+}</code></pre>
+<p>Інтерфейс може оголошувати <strong>властивості</strong>, але не може зберігати їх значення: у ньому немає поля (backing field). Значення завжди надає клас — через <code>override val</code> у тілі чи в конструкторі (<code>class Student(override val name: String)</code>).</p>
+<h2>4. Інтерфейс як тип і is</h2>
+<p>Інтерфейс — повноцінний тип: його можна вказувати для змінної, параметра, елемента списку. Оператор <code>is</code> та <a href="../../../glossary/index.html#smart-cast">smart cast</a> працюють так само, як для класів:</p>
+<pre><code>val swimmers: List&lt;Swimmer&gt; = listOf(Duck(), Fish())
+for (s in swimmers) {
+    println(s.swim())
+    if (s is Flyer) println(s.fly())      // тут s «стає» і Flyer
+}</code></pre>
+<div class="quiz" data-answer="кілька|багато|скільки завгодно">
+  <div class="q">Скільки інтерфейсів може реалізувати один клас: один чи кілька?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<div class="callout">Створити об’єкт інтерфейсу (<code>Logger()</code>) не можна — це лише контракт. Але змінна типу <code>Logger</code> цілком може посилатись на об’єкт <code>ConsoleLogger</code>.</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Оголосіть <code>interface Shape { val area: Int }</code> (властивість!) і реалізуйте її для <code>Square</code> та <code>Rect</code>. Створіть інтерфейс <code>Describable { fun describe(): String }</code> і реалізуйте його в обох класах. Напишіть функцію <code>printAll(items: List&lt;Describable&gt;)</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/LzvlQMM5_?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/LzvlQMM5_?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-open-abstract-interface-delegation.html">«open, abstract, interface, делегування — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0002-abstract-class.html">← Попередній урок</a> · <a href="0004-interface-default-konflikty.html">Наступний урок: Інтерфейси: реалізація за замовчуванням і конфлікти →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

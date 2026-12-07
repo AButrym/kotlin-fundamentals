@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 7: Перевантаження операторів: арифметика і порівняння</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 7 з 11 · ~9 хв</p>
+  <h1>Перевантаження операторів: арифметика і порівняння</h1>
+  <p class="subtitle"><code>a + b</code> — це виклик функції <code>a.plus(b)</code>. Навчаємо свої типи користуватись операторами.</p>
+</header>
+
+<h2>1. Оператор — це функція з відомою назвою</h2>
+<p>У Kotlin <code>a + b</code> перетворюється на <code>a.plus(b)</code>. Якщо в типу є метод <code>plus</code> з позначкою <code>operator</code>, оператор <code>+</code> для нього працює. Це називається <a href="../../../glossary/index.html#operator-overloading">перевантаженням операторів</a>. Набір операторів <strong>фіксований</strong> — вигадати власний символ не можна, змінюється лише їхня реалізація.</p>
+<table>
+  <tr><th>Запис</th><th>Викликається</th></tr>
+  <tr><td><code>a + b</code></td><td><code>a.plus(b)</code></td></tr>
+  <tr><td><code>a - b</code></td><td><code>a.minus(b)</code></td></tr>
+  <tr><td><code>a * b</code></td><td><code>a.times(b)</code></td></tr>
+  <tr><td><code>a / b</code></td><td><code>a.div(b)</code></td></tr>
+  <tr><td><code>a % b</code></td><td><code>a.rem(b)</code></td></tr>
+  <tr><td><code>-a</code></td><td><code>a.unaryMinus()</code></td></tr>
+  <tr><td><code>!a</code></td><td><code>a.not()</code></td></tr>
+  <tr><td><code>a &lt; b</code>, <code>a &gt;= b</code></td><td><code>a.compareTo(b) &lt; 0</code> тощо</td></tr>
+  <tr><td><code>a += b</code></td><td><code>a.plusAssign(b)</code> або <code>a = a + b</code></td></tr>
+</table>
+<h2>2. Вектор: арифметика</h2>
+<pre><code>data class Vec(val x: Int, val y: Int) {
+    operator fun plus(other: Vec) = Vec(x + other.x, y + other.y)
+    operator fun minus(other: Vec) = Vec(x - other.x, y - other.y)
+    operator fun times(k: Int) = Vec(x * k, y * k)
+    operator fun unaryMinus() = Vec(-x, -y)
+}
+
+val a = Vec(1, 2)
+val b = Vec(10, 20)
+a + b       // Vec(x=11, y=22)
+b - a       // Vec(x=9, y=18)
+a * 3       // Vec(x=3, y=6)
+-a          // Vec(x=-1, y=-2)</code></pre>
+<p>А щоб працював і запис <code>2 * a</code> (число зліва), потрібен <strong>extension-оператор</strong> для <code>Int</code>: <code>operator fun Int.times(v: Vec) = v * this</code>.</p>
+<div class="quiz" data-answer="minus">
+  <div class="q">Яку функцію викликає запис <code>a - b</code>? (назва)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>3. Порівняння: compareTo</h2>
+<p>Усі порівняння (<code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>) спираються на <code>compareTo</code>. Ви вже бачили інтерфейс <a href="../../../glossary/index.html#comparable">Comparable</a> — реалізуючи його, отримуєте оператори, <code>sorted()</code> і <code>max()</code>:</p>
+<pre><code>class Money(val cents: Int) : Comparable&lt;Money&gt; {
+    operator fun plus(other: Money) = Money(cents + other.cents)
+    override operator fun compareTo(other: Money): Int = cents.compareTo(other.cents)
+}
+
+Money(1999) &gt; Money(550)                     // true
+listOf(Money(1999), Money(550)).max()        // Money(1999)</code></pre>
+<h2>4. += : plus чи plusAssign</h2>
+<p>Запис <code>a += b</code> має два тлумачення. Якщо є <code>plusAssign</code> — він змінює об’єкт <strong>на місці</strong>. Якщо немає — Kotlin компілює <code>a = a + b</code> (тоді <code>a</code> має бути <code>var</code>):</p>
+<pre><code>val list = mutableListOf(1, 2)
+list += 3                 // plusAssign: той самий список, [1, 2, 3]
+
+var frozen = listOf(1, 2)
+frozen += 3               // frozen = frozen + 3: НОВИЙ список [1, 2, 3]</code></pre>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що відбувається в <code>var frozen = listOf(1, 2); frozen += 3</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Елемент додається в той самий список</button>
+    <button class="quiz-option" data-choice="B">Створюється новий список, і змінна <code>frozen</code> отримує його</button>
+    <button class="quiz-option" data-choice="C">Помилка: <code>List</code> не можна змінювати</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: listOf дає незмінний List, тому += перетворюється на frozen = frozen + 3." data-wrong="Ні: у List немає plusAssign, тому працює plus з присвоєнням — нова колекція."></p>
+</div>
+<div class="warn"><strong>Правило доброго смаку.</strong> Оператор має робити те, чого читач очікує: <code>Vec + Vec</code>, <code>Money + Money</code> — природно; <code>Player + Player</code> — ні. Якщо запис не зрозумілий без коментаря, залиште звичайну функцію з говорячою назвою.</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Створіть <code>data class Money(val cents: Int)</code> з <code>plus</code>, <code>minus</code>, <code>times(Int)</code> і <code>compareTo</code>. Додайте <code>operator fun Int.times(m: Money)</code>. Перевірте <code>Money(100) + Money(50)</code>, <code>3 * Money(25)</code>, <code>Money(1) &lt; Money(2)</code>. Реалізуйте <code>unaryMinus</code> для вектора й перевірте <code>-(-v) == v</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l07-operators-1">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>data class Vec(val x: Int, val y: Int) {
+    operator fun plus(other: Vec): Vec = Vec(x + other.x, y + other.y)
+    operator fun minus(other: Vec): Vec = Vec(x - other.x, y - other.y)
+    operator fun times(k: Int): Vec = Vec(x * k, y * k)
+    operator fun unaryMinus(): Vec = Vec(-x, -y)
+}
+
+operator fun Int.times(v: Vec): Vec = v * this            // 2 * v
+
+class Money(val cents: Int) : Comparable&lt;Money&gt; {
+    operator fun plus(other: Money): Money = Money(cents + other.cents)
+    override operator fun compareTo(other: Money): Int = cents.compareTo(other.cents)
+    override fun toString(): String = "${cents / 100}.${(cents % 100).toString().padStart(2, '0')} грн"
+}
+
+class Counter {
+    var value = 0
+    operator fun plusAssign(n: Int) {                      // += змінює об’єкт на місці
+        value += n
+    }
+}
+
+fun main() {
+    val a = Vec(1, 2)
+    val b = Vec(10, 20)
+    println(a + b)                                         // Vec(x=11, y=22)
+    println(b - a)                                         // Vec(x=9, y=18)
+    println(a * 3)                                         // Vec(x=3, y=6)
+    println(2 * a)                                         // Vec(x=2, y=4)
+    println(-a)                                            // Vec(x=-1, y=-2)
+
+    var p = Vec(0, 0)
+    p += Vec(5, 5)                                         // p = p + Vec(5, 5)
+    println(p)                                             // Vec(x=5, y=5)
+
+    val price = Money(1999)
+    val cheap = Money(550)
+    println(price + cheap)                                 // 25.49 грн
+    println(price &gt; cheap)                                 // true
+    println(listOf(price, cheap).max())                    // 19.99 грн
+
+    val c = Counter()
+    c += 5
+    c += 7
+    println(c.value)                                       // 12
+
+    val list = mutableListOf(1, 2)
+    list += 3                                              // plusAssign: додає в той самий список
+    println(list)                                          // [1, 2, 3]
+    var frozen = listOf(1, 2)
+    frozen += 3                                            // plus + присвоєння: новий список
+    println(frozen)                                        // [1, 2, 3]
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-infix-operatory-fun-interface.html">«infix, оператори, fun interface — шпаргалка»</a> (уроки 6–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0006-infix.html">← Попередній урок</a> · <a href="0008-operatory-2.html">Наступний урок: Оператори індексації, in, invoke, for і деструктуризація →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

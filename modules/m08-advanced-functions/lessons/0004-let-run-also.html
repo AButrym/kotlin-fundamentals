@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 4: Scope-функції: let, run, also</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 4 з 11 · ~9 хв</p>
+  <h1>Scope-функції: let, run, also</h1>
+  <p class="subtitle">Блок коду «в контексті» об’єкта: два питання допоможуть вибрати потрібну функцію.</p>
+</header>
+
+<h2>1. Що таке scope-функції</h2>
+<p><a href="../../../glossary/index.html#scope-functions">Scope-функції</a> (<code>let</code>, <code>run</code>, <code>with</code>, <code>apply</code>, <code>also</code>) — це звичайні функції стандартної бібліотеки: вони виконують блок коду з об’єктом «у контексті». Відрізняються вони двома речами, і цього досить, щоб не плутатись:</p>
+<ul>
+  <li><strong>як блок бачить об’єкт</strong>: через <code>it</code> (звичайна лямбда) чи через <code>this</code> (лямбда з receiver — минулий урок);</li>
+  <li><strong>що функція повертає</strong>: результат лямбди чи сам об’єкт.</li>
+</ul>
+<table>
+  <tr><th>Функція</th><th>Об’єкт у блоці</th><th>Повертає</th></tr>
+  <tr><td><code>let</code></td><td><code>it</code></td><td>результат лямбди</td></tr>
+  <tr><td><code>run</code></td><td><code>this</code></td><td>результат лямбди</td></tr>
+  <tr><td><code>with</code></td><td><code>this</code></td><td>результат лямбди</td></tr>
+  <tr><td><code>apply</code></td><td><code>this</code></td><td>сам об’єкт</td></tr>
+  <tr><td><code>also</code></td><td><code>it</code></td><td>сам об’єкт</td></tr>
+</table>
+<p>У цьому уроці — <code>let</code>, <code>run</code>, <code>also</code>; наступний — <code>apply</code>, <code>with</code> і таблиця вибору.</p>
+<h2>2. let: перетворити значення, особливо nullable</h2>
+<p><code>let</code> передає об’єкт як <code>it</code> і повертає те, що обчислила лямбда. Найчастіший сценарій — **<code>?.let</code>**: блок виконується, лише якщо значення не <code>null</code> (<a href="../../../glossary/index.html#null-safety">null-безпека</a>):</p>
+<pre><code>val raw: String? = "42"
+val doubled = raw?.toIntOrNull()?.let { it * 2 }   // 84 (Int?)
+
+val nothing: String? = null
+nothing?.let { println("не надрукується") }        // для null блок пропущено</code></pre>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що отримає <code>n</code> у <code>val n = 5.let { it * 2 }</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">5</button>
+    <button class="quiz-option" data-choice="B">10</button>
+    <button class="quiz-option" data-choice="C">Unit</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: let повертає результат лямбди, тобто 5 * 2." data-wrong="Ні: let повертає значення останнього виразу лямбди — 5 * 2 = 10."></p>
+</div>
+<h2>3. also: побічна дія, об’єкт іде далі</h2>
+<p><code>also</code> теж дає <code>it</code>, але повертає <strong>той самий об’єкт</strong>. Тому його вставляють у ланцюжок для логування чи налагодження — результат ланцюжка не змінюється:</p>
+<pre><code>val numbers = mutableListOf(1, 2, 3)
+    .also { println("було: $it") }     // було: [1, 2, 3]
+    .also { it.add(4) }
+
+println(numbers)                       // [1, 2, 3, 4]</code></pre>
+<div class="quiz" data-answer="also">
+  <div class="q">Яка scope-функція повертає той самий об’єкт і передає його як <code>it</code>?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>4. run: блок із this і результатом</h2>
+<p><code>run</code> — як <code>let</code>, але об’єкт доступний через <code>this</code>, тож властивості пишуть без префікса. Є й форма без об’єкта — блок-вираз зі своїми локальними змінними:</p>
+<pre><code>class Person(var name: String, var age: Int)
+val p = Person("Оля", 20)
+
+val info = p.run { "$name, $age років" }     // Оля, 20 років
+
+val area = run {
+    val w = 3
+    val h = 4
+    w * h                                    // результат блоку
+}                                            // 12</code></pre>
+<div class="callout">Не потрібно запам’ятовувати все одразу. Спершу опануйте <code>?.let { … }</code> та <code>.also { … }</code> — вони трапляються найчастіше. Решту додавайте в міру потреби.</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">1) <code>val len = text?.let { it.trim().length }</code> для <code>text: String?</code>; перевірте з <code>null</code>. 2) Додайте <code>.also { println(...) }</code> у середину ланцюжка <code>listOf(...).filter{…}.map{…}</code>. 3) Перепишіть <code>val s = "${p.name}, ${p.age}"</code> через <code>p.run { … }</code> і зіставте читабельність.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l04-let-run-also">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>class Person(var name: String, var age: Int) {
+    override fun toString(): String = "$name ($age)"
+}
+
+fun main() {
+    // let: it = об’єкт, результат = результат лямбди
+    val raw: String? = "42"
+    val doubled = raw?.toIntOrNull()?.let { it * 2 }
+    println(doubled)                                       // 84
+
+    val nothing: String? = null
+    nothing?.let { println("не надрукується") }            // для null лямбда не виконується
+
+    // also: it = об’єкт, результат = ТОЙ САМИЙ об’єкт (побічна дія)
+    val numbers = mutableListOf(1, 2, 3)
+        .also { println("було: $it") }                     // було: [1, 2, 3]
+        .also { it.add(4) }
+    println(numbers)                                       // [1, 2, 3, 4]
+
+    // run: this = об’єкт, результат = результат лямбди
+    val p = Person("Оля", 20)
+    val info = p.run { "$name, $age років" }
+    println(info)                                          // Оля, 20 років
+
+    // run без об’єкта: блок-вираз зі своїми локальними змінними
+    val area = run {
+        val w = 3
+        val h = 4
+        w * h
+    }
+    println(area)                                          // 12
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-extension-scope-funktsii.html">«Extension, receiver, scope-функції — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0003-lambda-z-receiver.html">← Попередній урок</a> · <a href="0005-apply-with-takeif.html">Наступний урок: Scope-функції: apply, with і вибір потрібної →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

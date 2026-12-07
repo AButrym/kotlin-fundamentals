@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 1: Extension-функції</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 1 з 11 · ~8 хв</p>
+  <h1>Extension-функції</h1>
+  <p class="subtitle">Додаємо «методи» до типів, код яких ми не можемо (або не хочемо) змінювати.</p>
+</header>
+
+<h2>1. Проблема: тип чужий</h2>
+<p>Ви хочете перевірити, чи рядок — паліндром, або чи число парне. Метод у <code>String</code> чи <code>Int</code> додати не вийде: їхній код не наш. Досі ми писали окрему функцію <code>isPalindrome(s)</code>. Kotlin дозволяє зробити краще: оголосити <a href="../../../glossary/index.html#extension-function">extension-функцію</a> — вона виглядає і викликається як метод типу.</p>
+<pre><code>fun String.isPalindrome(): Boolean {
+    val s = this.lowercase().filter { it.isLetter() }
+    return s == s.reversed()
+}
+
+fun Int.isEven(): Boolean = this % 2 == 0
+
+"А роза упала на лапу Азора".isPalindrome()   // true
+4.isEven()                                    // true</code></pre>
+<p>Перед іменем функції стоїть <strong>тип-отримувач</strong> (receiver type): <code>String.</code> або <code>Int.</code>. Усередині функції <code>this</code> — це той об’єкт, на якому її викликали (<strong>receiver</strong>). Усе, що ви вже знаєте про <a href="../../../glossary/index.html#this">this</a>, працює так само.</p>
+<table>
+  <tr><th>Частина</th><th>Роль</th></tr>
+  <tr><td><code>String.</code></td><td>тип, до якого «додається» функція (receiver type)</td></tr>
+  <tr><td><code>isPalindrome</code></td><td>ім’я, як у звичайної функції</td></tr>
+  <tr><td><code>this</code></td><td>об’єкт, на якому викликали (receiver)</td></tr>
+</table>
+<div class="quiz" data-answer="this">
+  <div class="q">Як у тілі extension-функції <code>fun Int.isEven()</code> звернутись до числа, на якому її викликали? (одне слово)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>2. this можна опустити</h2>
+<p>Як і в методах класу, <code>this.</code> перед членами можна не писати. Параметри, значення за замовчуванням і <a href="../../../glossary/index.html#named-argument">іменовані аргументи</a> працюють так само, як у звичайних функціях:</p>
+<pre><code>fun String.shout(times: Int = 2): String = uppercase() + "!".repeat(times)
+
+"привіт".shout()       // ПРИВІТ!!
+"привіт".shout(1)      // ПРИВІТ!
+
+fun List&lt;Int&gt;.secondOrNull(): Int? = if (size &gt;= 2) this[1] else null
+
+listOf(10, 20, 30).secondOrNull()   // 20
+listOf(1).secondOrNull()            // null</code></pre>
+<p>Тут <code>uppercase()</code> — це <code>this.uppercase()</code>, а <code>size</code> — <code>this.size</code>. Параметр типу в <code>List&lt;Int&gt;</code> означає «список цілих»; докладно про <code>&lt;…&gt;</code> — у <a href="../../../glossary/index.html#generics">модулі про generics</a>.</p>
+<h2>3. Не лише для чужих типів</h2>
+<p>Extension можна додавати й до власних класів — це зручно, коли допоміжна логіка не належить «ядру» класу:</p>
+<pre><code>import kotlin.math.abs
+
+data class Point(val x: Int, val y: Int)
+
+fun Point.manhattan(): Int = abs(x) + abs(y)
+
+Point(-3, 4).manhattan()    // 7</code></pre>
+<div class="callout"><strong>Важливо:</strong> клас від цього не змінюється. Компілятор перетворює <code>s.isPalindrome()</code> на звичайний виклик функції <code>isPalindrome(s)</code>. Extension — це «синтаксичний цукор», тому в нього є обмеження (наступний урок). Зате саме так написана більшість бібліотеки: <a href="../../m06-collections/lessons/0004-funktsionalni-operatsii-1.html"><code>map</code>, <code>filter</code>, <code>sorted</code></a> — extension-функції над колекціями, а <code>joinToString</code>, <code>repeat</code>, <code>lowercase</code> — над рядками.</div>
+<h2>4. Де оголошувати</h2>
+<p>Зазвичай extension — це функція верхнього рівня, яку кладуть у файл поруч із темою (наприклад, <code>StringExt.kt</code>). Якщо вона оголошена в іншому пакеті, її треба імпортувати, як і будь-яку функцію. У локальних прикладах уроків усе лежить в одному файлі, тому імпорт не потрібен.</p>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Який виклик правильний для <code>fun List&lt;Int&gt;.secondOrNull(): Int?</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>secondOrNull(listOf(1, 2))</code></button>
+    <button class="quiz-option" data-choice="B"><code>listOf(1, 2).secondOrNull()</code></button>
+    <button class="quiz-option" data-choice="C"><code>List.secondOrNull()</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: extension викликають через крапку на об’єкті-receiver-і." data-wrong="Ні: extension викликається як метод — об’єкт.функція(); об’єкт стає this."></p>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Напишіть extension <code>fun String.vowelCount(): Int</code> (кількість голосних), <code>fun Int.isPrime(): Boolean</code> і <code>fun List&lt;Int&gt;.sumOfEven(): Int</code>. Додайте до власного класу <code>Rect(w, h)</code> extension <code>fun Rect.area(): Int</code> і порівняйте, як виглядає виклик, якби це був звичайний метод.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l01-extension-basics">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>import kotlin.math.abs
+
+data class Point(val x: Int, val y: Int)
+
+// Extension-функції: «додаємо» методи до чужих і своїх типів
+fun String.isPalindrome(): Boolean {
+    val s = this.lowercase().filter { it.isLetter() }   // this — рядок, на якому викликали
+    return s == s.reversed()
+}
+
+fun Int.isEven(): Boolean = this % 2 == 0
+
+fun String.shout(times: Int = 2): String = uppercase() + "!".repeat(times)   // this можна опустити
+
+fun List&lt;Int&gt;.secondOrNull(): Int? = if (size &gt;= 2) this[1] else null
+
+fun Point.manhattan(): Int = abs(x) + abs(y)             // свій клас, але без зміни його коду
+
+fun main() {
+    println("А роза упала на лапу Азора".isPalindrome()) // true
+    println("Kotlin".isPalindrome())                     // false
+    println(4.isEven())                                  // true
+    println(7.isEven())                                  // false
+    println("привіт".shout())                            // ПРИВІТ!!
+    println("привіт".shout(1))                           // ПРИВІТ!
+    println(listOf(10, 20, 30).secondOrNull())           // 20
+    println(listOf(1).secondOrNull())                    // null
+    println(Point(-3, 4).manhattan())                    // 7
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-extension-scope-funktsii.html">«Extension, receiver, scope-функції — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="index.html">← До змісту модуля</a> · <a href="0002-extension-pravyla.html">Наступний урок: Правила extension-функцій і властивості →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

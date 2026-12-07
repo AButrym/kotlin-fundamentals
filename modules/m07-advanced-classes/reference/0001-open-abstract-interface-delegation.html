@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Довідка: open, abstract, interface, делегування — шпаргалка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="../lessons/index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Довідка</p>
+  <h1>open, abstract, interface, делегування — шпаргалка</h1>
+  <p class="subtitle">Для уроків 1–5: закрите/відкрите, абстрактні класи, інтерфейси, композиція й делегування.</p>
+</header>
+
+<h2>1. open / final</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>class A</code></td><td>за замовчуванням final — успадкувати не можна</td></tr>
+  <tr><td><code>open class A</code></td><td>успадкувати можна</td></tr>
+  <tr><td><code>open fun f()</code> / <code>open val x</code></td><td>член можна перевизначити</td></tr>
+  <tr><td><code>override fun f()</code></td><td>перевизначення; залишається open для нащадків</td></tr>
+  <tr><td><code>final override fun f()</code></td><td>перевизначення, далі змінювати заборонено</td></tr>
+  <tr><td>порядок створення</td><td>конструктор і <code>init</code> предка → проміжних → нащадка</td></tr>
+  <tr><td>не викликайте <code>open</code>-члени в <code>init</code></td><td>нащадок ще не ініціалізований (можна побачити <code>null</code>)</td></tr>
+</table>
+
+<h2>2. abstract class</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>abstract class Shape</code></td><td>об’єкт створити не можна; може мати стан, конструктор, звичайні методи</td></tr>
+  <tr><td><code>abstract fun area(): Int</code></td><td>без тіла; нащадок зобов’язаний реалізувати (<code>override</code>)</td></tr>
+  <tr><td><code>abstract val sides: Int</code></td><td>абстрактна властивість</td></tr>
+  <tr><td>шаблонний метод</td><td>звичайний метод базового класу викликає абстрактні</td></tr>
+  <tr><td>нащадок без реалізації</td><td>сам має бути <code>abstract</code></td></tr>
+</table>
+
+<h2>3. interface</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>interface Logger { fun log(m: String) }</code></td><td>контракт без стану</td></tr>
+  <tr><td><code>class A : I1, I2</code></td><td>клас може реалізувати скільки завгодно інтерфейсів (дужок після імені інтерфейсу нема)</td></tr>
+  <tr><td><code>val speed: Int</code> в інтерфейсі</td><td>властивість без поля; значення дає клас</td></tr>
+  <tr><td><code>fun greet() = "…"</code></td><td>реалізація за замовчуванням</td></tr>
+  <tr><td><code>val shout get() = …</code></td><td>властивість лише з getter-ом</td></tr>
+  <tr><td><code>super&lt;Walker&gt;.move()</code></td><td>виклик версії конкретного інтерфейсу при конфлікті</td></tr>
+  <tr><td><code>x is Logger</code></td><td>інтерфейс — тип: працюють <code>is</code> і smart cast</td></tr>
+</table>
+
+<h2>4. Делегування класів <code>by</code></h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>class A(g: Grinder) : Grinder by g</code></td><td>усі члени <code>Grinder</code> пересилаються об’єкту <code>g</code></td></tr>
+  <tr><td><code>: Grinder by g, Boiler by b</code></td><td>кілька делегатів для різних інтерфейсів</td></tr>
+  <tr><td><code>override fun heat() = …</code></td><td>власна версія перемагає делеговану</td></tr>
+  <tr><td>однаковий член у двох інтерфейсах</td><td>обов’язковий явний <code>override</code></td></tr>
+  <tr><td>пастка</td><td>делегат не бачить перевизначень обгортки (<code>by</code> — пересилання, не успадкування)</td></tr>
+</table>
+
+<h2>5. Абстрактний клас чи інтерфейс</h2>
+
+<table>
+  <tr><th></th><th><code>abstract class</code></th><th><code>interface</code></th></tr>
+  <tr><td>Стан (поля)</td><td>так</td><td>ні</td></tr>
+  <tr><td>Конструктор</td><td>так</td><td>ні</td></tr>
+  <tr><td>Скільки можна взяти</td><td>один</td><td>скільки завгодно</td></tr>
+  <tr><td>Правило</td><td>є спільна основа з даними</td><td>описуємо здібність/контракт (починайте з нього)</td></tr>
+</table>
+
+
+</div>
+</body>
+</html>

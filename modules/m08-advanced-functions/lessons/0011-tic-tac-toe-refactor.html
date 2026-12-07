@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 11: Проєкт: «Хрестики-нулики» — повторне складання</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 11 з 11 · ~10 хв</p>
+  <h1>Проєкт: «Хрестики-нулики» — повторне складання</h1>
+  <p class="subtitle">Беремо рушій з модуля 7 і застосовуємо все з модуля 8: extension, оператори, infix, fun interface, замикання, scope-функції, DSL.</p>
+</header>
+
+<h2>1. Що змінюємо</h2>
+<p>Рушій із <a href="../../m07-advanced-classes/lessons/0013-tic-tac-toe.html">проєкту модуля 7</a> працює. Тепер ми не додаємо нових можливостей, а <strong>переписуємо виразніше</strong>. Усі зміни — це інструменти цього модуля:</p>
+<table>
+  <tr><th>Було (модуль 7)</th><th>Стало (модуль 8)</th><th>Урок</th></tr>
+  <tr><td><code>Player.opponent()</code> — метод інтерфейсу</td><td>extension-властивість <code>val Player.next</code></td><td>1–2</td></tr>
+  <tr><td><code>when</code> для символа клітинки в рендері</td><td>extension-властивість <code>val Cell.symbol</code></td><td>2</td></tr>
+  <tr><td><code>List&lt;Cell&gt;</code> та індекси <code>row * DIM + col</code></td><td>клас <code>Board</code> з <code>get</code>, <code>contains</code></td><td>7–8</td></tr>
+  <tr><td><code>Position(1, 1)</code></td><td><code>1 at 1</code> (infix)</td><td>6</td></tr>
+  <tr><td>класи <code>FirstFreeBot</code>, <code>RandomBot</code>, <code>ScriptedHuman</code></td><td><code>fun interface Controller</code> + лямбди і замикання</td><td>9–10</td></tr>
+  <tr><td>клас <code>LoggingController</code></td><td>extension <code>Controller.logged(label)</code> з <code>also</code></td><td>4, 9</td></tr>
+  <tr><td>заздалегідь заданий список ходів</td><td>DSL: <code>moves { +(1 at 1) }</code></td><td>3, 8</td></tr>
+</table>
+<h2>2. Extension-властивості: next і symbol</h2>
+<p>Раніше «наступного гравця» повертав метод <code>opponent()</code> усередині інтерфейсу. Тепер це extension над <code>sealed</code>-інтерфейсом — вичерпний <code>when</code> без <code>else</code> усе ще працює:</p>
+<pre><code>val Player.next: Player
+    get() = when (this) {
+        Cross -&gt; Nought
+        Nought -&gt; Cross
+    }
+
+val Cell.symbol: Char
+    get() = when (this) {
+        Cross -&gt; 'X'
+        Nought -&gt; 'O'
+        Empty -&gt; '.'
+    }</code></pre>
+<p>Це приклад того, як extension «дописує» поведінку до моделі, не засмічуючи сам інтерфейс: символ для консолі належить відображенню, а не логіці гри.</p>
+<h2>3. Board: індексація та in</h2>
+<pre><code>infix fun Int.at(col: Int) = Position(this, col)
+
+class Board(private val cells: List&lt;Cell&gt; = List(DIM * DIM) { Empty }) {
+    operator fun get(p: Position): Cell = cells[p.row * DIM + p.col]
+    operator fun contains(p: Position): Boolean =
+        p.row in 0 until DIM &amp;&amp; p.col in 0 until DIM
+    operator fun contains(c: Cell): Boolean = c in cells
+
+    fun placed(p: Position, c: Cell): Board =
+        Board(cells.toMutableList().also { it[p.row * DIM + p.col] = c })
+}</code></pre>
+<p>Тепер у рушії читається так: <code>move !in state.board</code>, <code>state.board[move] != Empty</code>, <code>Empty in board</code>. Індекси в плоскому списку сховано в одному місці. Зверніть увагу, що <code>contains</code> перевантажено двічі — для <code>Position</code> і для <code>Cell</code>; компілятор обирає за типом аргумента.</p>
+<div class="quiz" data-answer="get">
+  <div class="q">Назва функції (з <code>operator</code>), яку викликає запис <code>board[move]</code>? (одне слово)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>4. Controller як fun interface: боти — лямбди із замиканнями</h2>
+<pre><code>fun interface Controller {
+    fun chooseMove(board: Board, me: Player): Position
+}
+
+val firstFreeBot = Controller { board, _ -&gt; board.freePositions.first() }
+
+fun randomBot(seed: Int): Controller {
+    val random = Random(seed)                         // захоплена замиканням
+    return Controller { board, _ -&gt; board.freePositions.random(random) }
+}
+
+fun scripted(moves: List&lt;Position&gt;): Controller {
+    val queue = moves.toMutableList()                 // стан у замиканні
+    return Controller { _, _ -&gt; queue.removeAt(0) }
+}</code></pre>
+<p>Три класи з <a href="../../m07-advanced-classes/lessons/0013-tic-tac-toe.html">модуля 7</a> звелись до трьох коротких виразів. Стан (<code>random</code>, <code>queue</code>) живе в замиканні — клас не потрібен.</p>
+<h2>5. Декоратор: extension і also</h2>
+<pre><code>fun Controller.logged(label: String): Controller = Controller { board, me -&gt;
+    chooseMove(board, me).also { GameLog.add("$label (${me.symbol}) -&gt; ${it.row},${it.col}") }
+}</code></pre>
+<p>Це той самий декоратор, що був класом <code>LoggingController</code>, але замість класу — extension-функція, яка повертає новий <code>Controller</code>. <code>also</code> записує хід у журнал, а сам хід повертає далі без змін (<a href="0004-let-run-also.html">урок про <code>also</code></a>).</p>
+<h2>6. DSL сценарію</h2>
+<pre><code>class MoveList {
+    val moves = mutableListOf&lt;Position&gt;()
+    operator fun Position.unaryPlus() { moves.add(this) }
+}
+
+fun moves(init: MoveList.() -&gt; Unit): List&lt;Position&gt; = MoveList().apply(init).moves
+
+val human = scripted(moves {
+    +(1 at 1)
+    +(2 at 2)
+    +(0 at 2)
+    +(2 at 0)
+})</code></pre>
+<p>Тут разом працюють три теми: <a href="0003-lambda-z-receiver.html">лямбда з receiver</a> (<code>MoveList.() -&gt; Unit</code>), <code>apply</code> (<a href="0005-apply-with-takeif.html">урок про <code>apply</code></a>) і оператор <code>unaryPlus</code>, оголошений усередині класу як extension для <code>Position</code>. Результат читається як список ходів.</p>
+<h2>7. Запуск</h2>
+<p>У Playground нижче — повний код. Перша партія — «людина» за сценарієм проти бота, друга — два боти без виводу поля, а в кінці — журнал ходів:</p>
+<pre><code>Виграли хрестики
+--- бот проти бота ---
+Виграли хрестики
+1. Людина (X) -&gt; 1,1
+2. Бот (O) -&gt; 0,0
+3. Людина (X) -&gt; 2,2
+…</code></pre>
+<div class="callout"><strong>Що буде далі.</strong> У модулі 9 — <a href="../../../glossary/index.html#generics">generics</a>: ми зможемо описати <code>Controller</code>, <code>Board</code> і функції над колекціями універсально; <a href="../../../glossary/index.html#inline-function"><code>inline</code>-функції</a>, які прибирають накладні витрати на лямбди (вони потрібні, зокрема, для <code>reified</code>), — там само. Також ви навчитесь працювати з помилками (<code>Result</code>) і застосуєте <code>sealed</code> для <code>Intent</code>/<code>State</code>.</div>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Чому <code>fun interface Controller</code> зручніший за звичайний <code>interface Controller</code> у цьому проєкті?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Бота можна записати лямбдою <code>Controller { board, _ -&gt; … }</code> замість окремого класу</button>
+    <button class="quiz-option" data-choice="B">Звичайний інтерфейс не може мати метод із параметрами</button>
+    <button class="quiz-option" data-choice="C"><code>fun interface</code> швидший під час виконання</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: SAM-конверсія дозволяє створювати реалізації лямбдами, а стан тримати в замиканні." data-wrong="Ні: різниця в зручності створення — лямбда замість класу чи object-виразу."></p>
+</div>
+
+<h2>8. Практика</h2>
+
+<div class="callout">Додайте в проєкт: 1) <code>val Position.isCenter: Boolean</code> (extension-властивість); 2) оператор <code>plus</code> для <code>Position</code>, щоб <code>(1 at 1) + (0 at 1)</code> давало <code>Position(1, 2)</code> (зверніть увагу на дужки: <code>+</code> старший за <code>at</code>); 3) <code>fun interface Renderer</code> і два рендери (консоль і «тихий») як лямбди; 4) за бажанням — <code>fun Board.isFull()</code> extension.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l11-tictactoe-refactor">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>import kotlin.random.Random
+
+// ---------- Модель (з m07) ----------
+sealed interface Cell
+sealed interface Player : Cell
+sealed interface GameStatus
+sealed interface Winner : GameStatus, Player
+
+data object Cross : Cell, Player, Winner
+data object Nought : Cell, Player, Winner
+data object Empty : Cell
+data object Draw : GameStatus
+data object InProgress : GameStatus
+
+data class Position(val row: Int, val col: Int)
+infix fun Int.at(col: Int): Position = Position(this, col)           // infix: 1 at 2
+
+const val DIM = 3
+
+// extension-властивості замість методів і when у різних місцях
+val Player.next: Player
+    get() = when (this) {
+        Cross -&gt; Nought
+        Nought -&gt; Cross
+    }
+
+val Cell.symbol: Char
+    get() = when (this) {
+        Cross -&gt; 'X'
+        Nought -&gt; 'O'
+        Empty -&gt; '.'
+    }
+
+// ---------- Поле з операторами ----------
+class Board(private val cells: List&lt;Cell&gt; = List(DIM * DIM) { Empty }) {
+    operator fun get(p: Position): Cell = cells[p.row * DIM + p.col]               // board[p]
+    operator fun contains(p: Position): Boolean =                                  // p in board
+        p.row in 0 until DIM &amp;&amp; p.col in 0 until DIM
+    operator fun contains(c: Cell): Boolean = c in cells                           // Empty in board
+
+    fun placed(p: Position, c: Cell): Board =
+        Board(cells.toMutableList().also { it[p.row * DIM + p.col] = c })
+
+    val freePositions: List&lt;Position&gt;
+        get() = (0 until DIM).flatMap { r -&gt; (0 until DIM).map { c -&gt; r at c } }
+            .filter { this[it] == Empty }
+}
+
+data class GameState(val board: Board, val current: Player)
+
+// ---------- Рушій ----------
+interface CrossNought {
+    fun update(state: GameState, move: Position): GameState
+    fun status(board: Board): GameStatus
+    fun isFinished(board: Board): Boolean = status(board) != InProgress
+}
+
+class ClassicEngine : CrossNought {
+    private val lines: List&lt;List&lt;Position&gt;&gt; =
+        (0 until DIM).map { r -&gt; (0 until DIM).map { c -&gt; r at c } } +
+        (0 until DIM).map { c -&gt; (0 until DIM).map { r -&gt; r at c } } +
+        listOf((0 until DIM).map { it at it }, (0 until DIM).map { it at (DIM - 1 - it) })
+
+    override fun update(state: GameState, move: Position): GameState {
+        if (move !in state.board || state.board[move] != Empty) return state
+        return GameState(state.board.placed(move, state.current), state.current.next)
+    }
+
+    override fun status(board: Board): GameStatus {
+        for (line in lines) {
+            val first = board[line.first()]
+            if (first is Winner &amp;&amp; line.all { board[it] == first }) return first
+        }
+        return if (Empty in board) InProgress else Draw
+    }
+}
+
+// ---------- Гравці: fun interface + замикання ----------
+fun interface Controller {
+    fun chooseMove(board: Board, me: Player): Position
+}
+
+val firstFreeBot = Controller { board, _ -&gt; board.freePositions.first() }
+
+fun randomBot(seed: Int): Controller {
+    val random = Random(seed)                                            // захоплена замиканням
+    return Controller { board, _ -&gt; board.freePositions.random(random) }
+}
+
+fun scripted(moves: List&lt;Position&gt;): Controller {
+    val queue = moves.toMutableList()
+    return Controller { _, _ -&gt; queue.removeAt(0) }
+}
+
+// DSL для сценарію ходів: lambda with receiver + unaryPlus
+class MoveList {
+    val moves = mutableListOf&lt;Position&gt;()
+    operator fun Position.unaryPlus() {
+        moves.add(this)
+    }
+}
+
+fun moves(init: MoveList.() -&gt; Unit): List&lt;Position&gt; = MoveList().apply(init).moves
+
+// ---------- Журнал і декоратор ----------
+object GameLog {
+    private val lines = mutableListOf&lt;String&gt;()
+    fun add(message: String) {
+        lines.add(message)
+    }
+    fun dump() {
+        for ((i, l) in lines.withIndex()) println("${i + 1}. $l")
+    }
+}
+
+fun Controller.logged(label: String): Controller = Controller { board, me -&gt;
+    chooseMove(board, me).also { GameLog.add("$label (${me.symbol}) -&gt; ${it.row},${it.col}") }
+}
+
+// ---------- Відображення ----------
+fun interface Renderer {
+    fun render(board: Board)
+}
+
+val consoleRenderer = Renderer { board -&gt;
+    for (r in 0 until DIM) {
+        println((0 until DIM).joinToString("") { c -&gt; board[r at c].symbol.toString() })
+    }
+    println()
+}
+
+val silentRenderer = Renderer { }
+
+fun title(s: GameStatus): String = when (s) {
+    InProgress -&gt; "Гра триває"
+    Draw -&gt; "Нічия"
+    Cross -&gt; "Виграли хрестики"
+    Nought -&gt; "Виграли нулики"
+}
+
+// ---------- Партія ----------
+fun play(engine: CrossNought, x: Controller, o: Controller, renderer: Renderer): GameStatus {
+    var state = GameState(Board(), Cross)
+    while (!engine.isFinished(state.board)) {
+        val controller = if (state.current == Cross) x else o
+        state = engine.update(state, controller.chooseMove(state.board, state.current))
+            .also { renderer.render(it.board) }
+    }
+    return engine.status(state.board)
+}
+
+fun main() {
+    val engine = ClassicEngine()
+
+    val human = scripted(moves {
+        +(1 at 1)
+        +(2 at 2)
+        +(0 at 2)
+        +(2 at 0)
+    })
+    println(title(play(engine, human.logged("Людина"), firstFreeBot.logged("Бот"), consoleRenderer)))
+
+    println("--- бот проти бота ---")
+    val status = play(engine, randomBot(7).logged("Random"), firstFreeBot.logged("First"), silentRenderer)
+    println(title(status))
+    GameLog.dump()
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-zamykannya-proiekt.html">«Замикання, проєкт «Хрестики-нулики 2» — шпаргалка»</a> (уроки 10–11).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0010-zamykannya-lokalni-funktsii.html">← Попередній урок</a> · <a href="../../../glossary/index.html#generics">Далі: модуль «Просунуті теми» →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

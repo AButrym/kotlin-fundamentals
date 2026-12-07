@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 10: Замикання і локальні функції</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 10 з 11 · ~9 хв</p>
+  <h1>Замикання і локальні функції</h1>
+  <p class="subtitle">Лямбда «пам’ятає» змінні навколо себе; функції можна оголошувати в інших функціях.</p>
+</header>
+
+<h2>1. Лямбда пам’ятає оточення</h2>
+<p>Лямбда може використовувати змінні, оголошені поза нею. Таке «захоплення» називають <a href="../../../glossary/index.html#closure">замиканням</a>: лямбда зберігає посилання на ці змінні навіть після виходу з функції, де вони з’явились:</p>
+<pre><code>fun makeAdder(n: Int): (Int) -&gt; Int = { it + n }
+
+val add5 = makeAdder(5)
+val add10 = makeAdder(10)
+add5(1)       // 6
+add10(1)      // 11</code></pre>
+<p>Кожен виклик <code>makeAdder</code> створює окрему лямбду зі «своїм» <code>n</code>. Параметр <code>n</code> давно мав зникнути, але лямбда його тримає.</p>
+<h2>2. Змінюваний стан у замиканні</h2>
+<p>Захоплювати можна й <code>var</code>. Вона не копіюється: лямбда працює з <strong>тією самою</strong> змінною, тож її зміни видимі між викликами:</p>
+<pre><code>fun makeCounter(): () -&gt; Int {
+    var count = 0
+    return { ++count }
+}
+
+val c1 = makeCounter()
+val c2 = makeCounter()
+c1()    // 1
+c1()    // 2
+c2()    // 1 — у кожного лічильника свій count</code></pre>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що поверне третій виклик — <code>c2()</code> — у прикладі вище після <code>c1(); c1()</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">3</button>
+    <button class="quiz-option" data-choice="B">1</button>
+    <button class="quiz-option" data-choice="C">0</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: c2 має власний count, який ще жодного разу не змінювався." data-wrong="Ні: кожен makeCounter() створює окрему змінну count, тому c2 починає з 1."></p>
+</div>
+<p>Цей прийом корисний для «лічильників», кешів і невеликих станів без окремого класу. Для складнішого стану клас із полями — зазвичай читабельніший.</p>
+<h2>3. Локальні функції</h2>
+<p>Функцію можна оголосити <strong>всередині іншої функції</strong>. Вона видима лише там, а ще бачить параметри й локальні змінні зовнішньої — тобто теж є замиканням:</p>
+<pre><code>fun summarize(numbers: List&lt;Int&gt;, limit: Int): String {
+    fun isBig(x: Int) = x &gt; limit               // бачить limit
+    val big = numbers.filter { isBig(it) }
+    var sum = 0
+    numbers.forEach { sum += it }               // лямбда змінює зовнішню var
+    return "великих: ${big.size}, сума: $sum"
+}
+
+summarize(listOf(1, 5, 10, 20), 4)    // великих: 3, сума: 36</code></pre>
+<p>Локальна функція — хороший вибір для допоміжної логіки, потрібної лише тут: вона має ім’я (на відміну від лямбди), може бути рекурсивною, і не засмічує простір імен файла.</p>
+<h2>4. Пастка: що саме захоплюється</h2>
+<p>Цикл <code>for</code> на кожній ітерації створює <strong>нову</strong> змінну, а <code>while</code> змінює <strong>одну спільну</strong>. Це визначає, що побачать лямбди:</p>
+<pre><code>val fromFor = mutableListOf&lt;() -&gt; Int&gt;()
+for (i in 1..3) fromFor.add { i }
+fromFor.map { it() }            // [1, 2, 3]
+
+val fromWhile = mutableListOf&lt;() -&gt; Int&gt;()
+var j = 1
+while (j &lt;= 3) {
+    fromWhile.add { j }
+    j++
+}
+fromWhile.map { it() }          // [4, 4, 4]</code></pre>
+<div class="warn">Лямбда читає <strong>поточне</strong> значення змінної в момент виклику, а не значення на момент створення. У <code>while</code> усі три лямбди дивляться на одну <code>j</code>, яка до кінця циклу дорівнює 4. Якщо потрібен «знімок», скопіюйте значення в окрему <code>val</code> усередині тіла циклу.</div>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що виведе <code>fromWhile.map { it() }</code> у прикладі вище?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">[1, 2, 3]</button>
+    <button class="quiz-option" data-choice="B">[4, 4, 4]</button>
+    <button class="quiz-option" data-choice="C">[3, 3, 3]</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: усі лямбди бачать одну j, яка після останнього j++ дорівнює 4." data-wrong="Ні: цикл завершується, коли j стає 4, а лямбди викликаються вже після цього."></p>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Напишіть <code>fun makeMultiplier(k: Int): (Int) -&gt; Int</code>, <code>fun makeIdGenerator(prefix: String): () -&gt; String</code> (повертає «id-1», «id-2», …) і перевірте незалежність двох генераторів. Усередині функції <code>fun report(data: List&lt;Int&gt;)</code> оголосіть локальну функцію <code>fun fmt(x: Int)</code>, що використовує параметр зовнішньої функції. Змініть цикл <code>while</code> так, щоб лямбди дали <code>[1, 2, 3]</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l10-closures">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>fun makeAdder(n: Int): (Int) -&gt; Int = { it + n }           // лямбда «пам’ятає» n
+
+fun makeCounter(): () -&gt; Int {
+    var count = 0                                          // змінна живе, поки живе лямбда
+    return { ++count }
+}
+
+fun summarize(numbers: List&lt;Int&gt;, limit: Int): String {
+    fun isBig(x: Int) = x &gt; limit                          // локальна функція бачить limit
+    val big = numbers.filter { isBig(it) }
+    var sum = 0
+    numbers.forEach { sum += it }                          // лямбда змінює зовнішню var
+    return "великих: ${big.size}, сума: $sum"
+}
+
+fun main() {
+    val add5 = makeAdder(5)
+    val add10 = makeAdder(10)
+    println(add5(1))                                       // 6
+    println(add10(1))                                      // 11
+
+    val c1 = makeCounter()
+    val c2 = makeCounter()
+    println(c1())                                          // 1
+    println(c1())                                          // 2
+    println(c2())                                          // 1 — у кожного лічильника свій count
+
+    println(summarize(listOf(1, 5, 10, 20), 4))            // великих: 3, сума: 36
+
+    // for: кожна ітерація має власну i
+    val fromFor = mutableListOf&lt;() -&gt; Int&gt;()
+    for (i in 1..3) fromFor.add { i }
+    println(fromFor.map { it() })                          // [1, 2, 3]
+
+    // while: одна спільна j для всіх лямбд
+    val fromWhile = mutableListOf&lt;() -&gt; Int&gt;()
+    var j = 1
+    while (j &lt;= 3) {
+        fromWhile.add { j }
+        j++
+    }
+    println(fromWhile.map { it() })                        // [4, 4, 4]
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-zamykannya-proiekt.html">«Замикання, проєкт «Хрестики-нулики 2» — шпаргалка»</a> (уроки 10–11).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0009-fun-interface.html">← Попередній урок</a> · <a href="0011-tic-tac-toe-refactor.html">Наступний урок: Проєкт: «Хрестики-нулики» — повторне складання →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 13: Підсумок: хрестики-нулики</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 13 з 13 · ~10 хв</p>
+  <h1>Підсумок: хрестики-нулики</h1>
+  <p class="subtitle">Збираємо весь модуль у невеликий проєкт: рушій, гравці-стратегії, журнал, декоратор через <code>by</code>.</p>
+</header>
+
+<h2>1. План проєкту</h2>
+<p>Ми вже бачили рушій гри двічі: на enum (v1, <a href="0006-enum-class.html">урок 6</a>) і на sealed-ієрархіях (v2, <a href="0007-sealed.html">урок 7</a>). Тепер зберемо з v2 повну гру. Вона використовує майже все, що ви вивчили в модулі:</p>
+<table>
+  <tr><th>Елемент</th><th>Прийом</th><th>Урок</th></tr>
+  <tr><td><code>Cell</code>, <code>Player</code>, <code>GameStatus</code>, <code>Winner</code></td><td><code>sealed interface</code> + <code>data object</code></td><td>7, 8</td></tr>
+  <tr><td><code>CrossNought</code></td><td><code>interface</code> з методом за замовчуванням і companion</td><td>3, 4, 9</td></tr>
+  <tr><td><code>ClassicEngine</code></td><td>клас, що реалізує інтерфейс</td><td>3</td></tr>
+  <tr><td><code>Controller</code></td><td>інтерфейс-стратегія: людина, бот, випадковий бот</td><td>3, 8</td></tr>
+  <tr><td><code>GameLog</code></td><td><code>object</code>-одинак</td><td>8</td></tr>
+  <tr><td><code>LoggingController</code></td><td>декоратор через <code>by</code> (делегування)</td><td>5</td></tr>
+  <tr><td><code>Renderer</code></td><td>інтерфейс + <code>object</code> + object-вираз</td><td>3, 8</td></tr>
+</table>
+<h2>2. Модель і рушій</h2>
+<p>Модель — ієрархії з уроку 7 (<code>Cell</code>, <code>Player</code>, <code>Winner</code>, <code>GameStatus</code>, <code>data object</code>-значення) та <code>data class</code>-и <code>Position</code> і <code>GameState</code>. Рушій — інтерфейс, який описує гру, і його реалізація:</p>
+<pre><code>interface CrossNought {
+    fun update(state: GameState, move: Position): GameState
+    fun status(board: List&lt;Cell&gt;): GameStatus
+
+    fun isFinished(board: List&lt;Cell&gt;): Boolean = status(board) != InProgress   // за замовчуванням
+
+    companion object {
+        const val DIM = 3
+        val initialState = GameState(List(DIM * DIM) { Empty }, Cross)
+    }
+}
+
+class ClassicEngine : CrossNought {
+    override fun update(state: GameState, move: Position): GameState {
+        val index = move.row * CrossNought.DIM + move.col
+        if (state.board[index] != Empty) return state            // зайнято — хід ігнорується
+        val newBoard = state.board.toMutableList()
+        newBoard[index] = state.current
+        return GameState(newBoard, state.current.opponent())
+    }
+
+    override fun status(board: List&lt;Cell&gt;): GameStatus { /* як в уроці 7 */ }
+}</code></pre>
+<p>Стан гри не змінюється «на місці»: <code>update</code> повертає <strong>новий</strong> <code>GameState</code> (нову копію дошки й іншого гравця). Таке розділення — «рушій» без змінного стану — дуже полегшує тестування й відтворення партій.</p>
+<h2>3. Гравці як стратегії</h2>
+<p>Хто робить хід — людина, простий бот, випадковий бот — рушію байдуже. Усе це реалізації одного інтерфейсу:</p>
+<pre><code>interface Controller {
+    fun chooseMove(board: List&lt;Cell&gt;, me: Player): Position
+}
+
+class ScriptedHuman(moves: List&lt;Position&gt;) : Controller { /* ходи за сценарієм */ }
+
+object FirstFreeBot : Controller {
+    override fun chooseMove(board: List&lt;Cell&gt;, me: Player): Position {
+        val i = board.indexOf(Empty)
+        return Position(i / CrossNought.DIM, i % CrossNought.DIM)
+    }
+}
+
+class RandomBot(seed: Int) : Controller { /* випадкова вільна клітинка */ }</code></pre>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Що треба змінити в <code>play(...)</code>, щоб додати нового гравця «розумний бот»?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Нічого: достатньо створити клас, що реалізує <code>Controller</code></button>
+    <button class="quiz-option" data-choice="B">Переписати <code>when</code> по всіх гравцях</button>
+    <button class="quiz-option" data-choice="C">Додати значення в enum</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: play залежить лише від інтерфейсу Controller, а не від конкретних класів." data-wrong="Ні: ми саме для цього й виділили інтерфейс — нових гравців додають без змін у play."></p>
+</div>
+<h2>4. Журнал і декоратор</h2>
+<p><code>GameLog</code> — це <code>object</code>. А <code>LoggingController</code> — клас-«обгортка» над будь-яким <code>Controller</code>, який додає запис у журнал, не торкаючись реалізації обгорнутого. Завдяки <code>by</code> йому не потрібно пересилати нічого вручну (у <code>Controller</code> лише один метод — але шаблон працює й для десятка):</p>
+<pre><code>class LoggingController(
+    private val inner: Controller,
+    private val label: String,
+) : Controller by inner {
+
+    override fun chooseMove(board: List&lt;Cell&gt;, me: Player): Position {
+        val move = inner.chooseMove(board, me)
+        GameLog.add("$label ($me) -&gt; ${move.row},${move.col}")
+        return move
+    }
+}</code></pre>
+<p>Зверніть увагу, що <code>$me</code> у журналі виведе просто <code>Cross</code> — завдяки <code>data object</code>, а не <code>Cross@1b2c3d</code>.</p>
+<h2>5. Партія</h2>
+<p>Функція <code>play</code> не знає ні про конкретний рушій, ні про конкретних гравців, ні про спосіб показу. Усе це передається <strong>інтерфейсами</strong>:</p>
+<pre><code>fun play(engine: CrossNought, x: Controller, o: Controller, renderer: Renderer): GameStatus {
+    var state = CrossNought.initialState
+    while (!engine.isFinished(state.board)) {
+        val controller = if (state.current == Cross) x else o
+        val move = controller.chooseMove(state.board, state.current)
+        state = engine.update(state, move)
+        renderer.render(state.board)
+    }
+    return engine.status(state.board)
+}
+
+val result = play(ClassicEngine(), human, bot, ConsoleRenderer)
+println(title(result))                // Виграли хрестики
+GameLog.dump()</code></pre>
+<p>Той самий <code>play</code> можна викликати з іншими гравцями й «порожнім» відображенням (object-вираз):</p>
+<pre><code>play(engine, RandomBot(1), RandomBot(2), object : Renderer {
+    override fun render(board: List&lt;Cell&gt;) {}
+})</code></pre>
+<h2>6. Що ви вмієте після модуля</h2>
+<ul>
+  <li>відкривати й закривати успадкування (<code>open</code>, <code>final</code>, <code>abstract</code>) і пам’ятати про порядок ініціалізації;</li>
+  <li>описувати контракти інтерфейсами, розв’язувати конфлікти, обирати між інтерфейсом і абстрактним класом;</li>
+  <li>підключати поведінку композицією й <code>by</code>;</li>
+  <li>моделювати замкнені набори значень через <code>enum</code> і <code>sealed</code>, користуватись вичерпним <code>when</code>;</li>
+  <li>створювати одинаків (<code>object</code>), анонімні об’єкти, фабрики через companion, вкладені класи;</li>
+  <li>керувати видимістю, розуміти контракт <code>equals</code>/<code>hashCode</code> і реалізовувати <code>Comparable</code>.</li>
+</ul>
+<p>Далі — модуль про просунуті функції (<a href="../../m08-advanced-functions/lessons/index.html">extension-функції</a>, scope-функції), де ми зробимо код цього проєкту ще лаконічнішим: наприклад, <code>Player.next</code> буде extension-властивістю.</p>
+
+<h2>7. Практика</h2>
+
+<div class="callout">Додайте бота <code>SmartBot</code>, що спершу шукає ходу, яка виграє, а тоді — ходу, що блокує супротивника (в обох випадках використайте <code>engine.update</code> і <code>engine.status</code> на копії стану), інакше обирає першу вільну клітинку. Зіграйте <code>ScriptedHuman</code> проти нього й подивіться на журнал.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/NuaOcIpwz?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/NuaOcIpwz?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-vkladeni-vydymist-equals-proiekt.html">«Вкладені класи, видимість, equals/Comparable, проєкт — шпаргалка»</a> (уроки 10–13).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0012-equals-hashcode-comparable.html">← Попередній урок</a> · <a href="../../m08-advanced-functions/lessons/index.html">Далі: модуль «Просунуті функції» →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

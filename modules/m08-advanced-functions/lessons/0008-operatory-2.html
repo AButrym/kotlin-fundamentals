@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 8: Оператори індексації, in, invoke, for і деструктуризація</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 8 з 11 · ~9 хв</p>
+  <h1>Оператори індексації, in, invoke, for і деструктуризація</h1>
+  <p class="subtitle"><code>board[p]</code>, <code>p in board</code>, <code>greeter("…")</code>, <code>for (c in board)</code>, <code>val (a, b) = v</code> — усе це оператори.</p>
+</header>
+
+<h2>1. get і set: квадратні дужки</h2>
+<p>Запис <code>x[i]</code> — це <code>x.get(i)</code>, а <code>x[i] = v</code> — <code>x.set(i, v)</code>. Ви користувались ним з масивами й списками (<a href="../../../glossary/index.html#operator-get-set"><code>get</code>/<code>set</code></a>); тепер зробимо те ж для власного класу. Індексів може бути кілька:</p>
+<pre><code>data class Position(val row: Int, val col: Int)
+
+class Board(private val size: Int) {
+    private val cells = CharArray(size * size) { '.' }
+
+    operator fun get(p: Position): Char = cells[p.row * size + p.col]
+    operator fun get(row: Int, col: Int): Char = this[Position(row, col)]
+    operator fun set(p: Position, value: Char) {
+        cells[p.row * size + p.col] = value
+    }
+}
+
+val board = Board(3)
+board[Position(1, 1)] = 'X'     // board.set(Position(1, 1), 'X')
+board[Position(1, 1)]           // X — board.get(...)
+board[1, 1]                     // X — другий get</code></pre>
+<div class="quiz" data-answer="set">
+  <div class="q">Яку функцію треба оголосити, щоб працював запис <code>board[p] = 'X'</code>?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>2. contains: оператор in</h2>
+<p><code>x in y</code> — це <code>y.contains(x)</code>, а <code>x !in y</code> — <code>!y.contains(x)</code>. Додамо перевірку меж:</p>
+<pre><code>class Board(private val size: Int) {
+    operator fun contains(p: Position): Boolean =
+        p.row in 0 until size &amp;&amp; p.col in 0 until size
+}
+
+Position(1, 1) in board     // true
+Position(5, 5) !in board    // true</code></pre>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Який виклик стоїть за записом <code>p in board</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>board.contains(p)</code></button>
+    <button class="quiz-option" data-choice="B"><code>p.contains(board)</code></button>
+    <button class="quiz-option" data-choice="C"><code>board.has(p)</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: об’єкт праворуч від in отримує contains з лівим операндом." data-wrong="Ні: in викликає contains на правому операнді (колекції, діапазоні, полі)."></p>
+</div>
+<h2>3. iterator: цикл for</h2>
+<p>Цикл <code>for (c in board)</code> працює для будь-якого типу з <code>operator fun iterator()</code>. Реалізувати інтерфейс <code>Iterable</code> для цього <strong>не обов’язково</strong>:</p>
+<pre><code>class Board(private val size: Int) {
+    private val cells = CharArray(size * size) { '.' }
+    operator fun iterator(): Iterator&lt;Char&gt; = cells.iterator()
+}
+
+for (c in board) print(c)       // .........</code></pre>
+<h2>4. invoke: «викликати» об’єкт</h2>
+<p>Якщо в класі є <code>operator fun invoke(...)</code>, його екземпляр можна викликати як функцію. Саме так працюють лямбди: запис <code>f(3)</code> — це <code>f.invoke(3)</code>:</p>
+<pre><code>class Greeter(private val greeting: String) {
+    operator fun invoke(name: String) = "$greeting, $name!"
+}
+
+val hello = Greeter("Привіт")
+hello("Оля")        // Привіт, Оля!</code></pre>
+<h2>5. componentN: деструктуризація</h2>
+<p>Запис <code>val (a, b) = obj</code> викликає <code>obj.component1()</code> і <code>obj.component2()</code>. У <code>data class</code> вони генеруються автоматично (<a href="../../../glossary/index.html#destructuring">деструктуризація</a>), а в звичайному класі їх можна написати власноруч:</p>
+<pre><code>class Version(val major: Int, val minor: Int) {
+    operator fun component1() = major
+    operator fun component2() = minor
+}
+
+val (major, minor) = Version(2, 4)    // 2 і 4</code></pre>
+<h2>6. Що не можна</h2>
+<ul>
+  <li>Вигадувати нові оператори (<code>&lt;&gt;</code>, <code>**</code>) — лише ті, що є в мові.</li>
+  <li>Перевантажувати <code>&amp;&amp;</code>, <code>||</code>, <code>===</code>, <code>=</code> — вони мають фіксовану поведінку.</li>
+  <li>Змінювати пріоритет: він залежить від самого символа, а не від функції.</li>
+</ul>
+
+<h2>7. Практика</h2>
+
+<div class="callout">Додайте до класу <code>Matrix(rows, cols)</code> оператори <code>get(r, c)</code>, <code>set(r, c, v)</code>, <code>contains(r, c)</code>-подібну перевірку через <code>Position</code> і <code>iterator()</code>. Створіть клас <code>Polynomial</code> з <code>invoke(x: Double)</code> для обчислення значення. Для <code>class Range2(val from: Int, val to: Int)</code> реалізуйте <code>component1/2</code> і виведіть <code>val (a, b) = Range2(1, 5)</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l08-operators-2">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>data class Position(val row: Int, val col: Int)
+
+class Board(private val size: Int) {
+    private val cells = CharArray(size * size) { '.' }
+
+    operator fun get(p: Position): Char = cells[p.row * size + p.col]                 // board[p]
+    operator fun get(row: Int, col: Int): Char = this[Position(row, col)]            // board[1, 2]
+    operator fun set(p: Position, value: Char) {                                     // board[p] = 'X'
+        cells[p.row * size + p.col] = value
+    }
+    operator fun contains(p: Position): Boolean =                                    // p in board
+        p.row in 0 until size &amp;&amp; p.col in 0 until size
+    operator fun iterator(): Iterator&lt;Char&gt; = cells.iterator()                       // for (c in board)
+}
+
+class Greeter(private val greeting: String) {
+    operator fun invoke(name: String): String = "$greeting, $name!"                  // greeter("Оля")
+}
+
+class Version(val major: Int, val minor: Int) {
+    operator fun component1(): Int = major                                           // val (a, b) = v
+    operator fun component2(): Int = minor
+}
+
+fun main() {
+    val board = Board(3)
+    board[Position(1, 1)] = 'X'
+    board[Position(0, 2)] = 'O'
+    println(board[Position(1, 1)])                          // X
+    println(board[0, 2])                                    // O
+
+    println(Position(1, 1) in board)                        // true
+    println(Position(5, 5) in board)                        // false
+    println(Position(5, 5) !in board)                       // true
+
+    var xs = 0
+    for (c in board) if (c != '.') xs++
+    println(xs)                                             // 2
+
+    val hello = Greeter("Привіт")
+    println(hello("Оля"))                                   // Привіт, Оля!
+
+    val (major, minor) = Version(2, 4)
+    println("$major.$minor")                                // 2.4
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-infix-operatory-fun-interface.html">«infix, оператори, fun interface — шпаргалка»</a> (уроки 6–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0007-operatory-1.html">← Попередній урок</a> · <a href="0009-fun-interface.html">Наступний урок: fun interface і SAM-конверсія →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

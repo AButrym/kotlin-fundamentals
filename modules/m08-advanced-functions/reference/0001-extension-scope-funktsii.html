@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Довідка: Extension, receiver, scope-функції — шпаргалка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="../lessons/index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Довідка</p>
+  <h1>Extension, receiver, scope-функції — шпаргалка</h1>
+  <p class="subtitle">Для уроків 1–5: extension-функції й властивості, лямбди з receiver, scope-функції.</p>
+</header>
+
+<h2>1. Extension-функції</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>fun String.isPalindrome(): Boolean</code></td><td>extension: <code>String</code> — receiver type, <code>this</code> — об’єкт</td></tr>
+  <tr><td><code>"abba".isPalindrome()</code></td><td>викликається як метод; клас не змінюється</td></tr>
+  <tr><td>метод класу з таким самим підписом</td><td>завжди виграє; extension «в тіні» (warning)</td></tr>
+  <tr><td><code>val s: Shape = Circle(); s.describe()</code></td><td>extension обирається за <strong>типом змінної</strong>, не поліморфний</td></tr>
+  <tr><td>доступ</td><td>лише <code>public</code>/<code>internal</code>; <code>private</code> недоступний</td></tr>
+  <tr><td><code>val String.lastChar: Char get() = …</code></td><td>extension-властивість: лише getter, без поля</td></tr>
+  <tr><td><code>fun String?.orDash() = this ?: "—"</code></td><td>nullable receiver: виклик допустимий на <code>null</code></td></tr>
+</table>
+
+<h2>2. Лямбди з receiver</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>Int.(Int) -&gt; Int</code></td><td>функціональний тип з receiver</td></tr>
+  <tr><td><code>{ other -&gt; this + other }</code></td><td>усередині <code>this</code> — receiver</td></tr>
+  <tr><td><code>3.f(4)</code> або <code>f(3, 4)</code></td><td>два способи виклику</td></tr>
+  <tr><td><code>fun menu(init: Menu.() -&gt; Unit): Menu</code></td><td>основа DSL: <code>val m = Menu(); m.init()</code></td></tr>
+  <tr><td><code>buildString { append(…) }</code></td><td>готова бібліотечна функція з тим же принципом</td></tr>
+  <tr><td><code>(Menu) -&gt; Unit</code> / <code>Menu.() -&gt; Unit</code></td><td><code>it.item(…)</code> / <code>item(…)</code></td></tr>
+</table>
+
+<h2>3. Scope-функції</h2>
+
+<table>
+  <tr><th>Функція</th><th>Об’єкт</th><th>Повертає</th><th>Типове застосування</th></tr>
+  <tr><td><code>let</code></td><td><code>it</code></td><td>результат лямбди</td><td><code>x?.let { … }</code>, перетворення</td></tr>
+  <tr><td><code>run</code></td><td><code>this</code></td><td>результат лямбди</td><td>обчислення на основі членів; блок-вираз <code>run { … }</code></td></tr>
+  <tr><td><code>with(x)</code></td><td><code>this</code></td><td>результат лямбди</td><td>кілька дій над готовим об’єктом</td></tr>
+  <tr><td><code>apply</code></td><td><code>this</code></td><td>сам об’єкт</td><td>налаштування нового об’єкта</td></tr>
+  <tr><td><code>also</code></td><td><code>it</code></td><td>сам об’єкт</td><td>побічна дія в ланцюжку (лог)</td></tr>
+  <tr><td><code>takeIf { … }</code> / <code>takeUnless { … }</code></td><td><code>it</code></td><td>об’єкт або <code>null</code></td><td><code>x.takeIf { it.isNotBlank() } ?: def</code></td></tr>
+  <tr><td>вкладення</td><td>—</td><td>—</td><td><code>apply outer@{ … this@outer … }</code>; не більше 2 рівнів</td></tr>
+</table>
+
+
+</div>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Kotlin Fundamentals — Просунуті функції</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="breadcrumbs"><a href="../../../index.html">Карта курсу</a><span class="sep">/</span>М08 · Просунуті функції · <a href="../../../glossary/index.html">Індекс термінів</a></nav>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals</p>
+  <h1>Модуль «Просунуті функції»</h1>
+  <p class="subtitle">11 коротких уроків (≤10 хв кожен). Проходьте по порядку. Наскрізна лінія — «Хрестики-нулики» з модуля 7: у кінці ми переписуємо рушій виразніше, застосувавши все, що вивчили.</p>
+</header>
+
+<div class="callout"><strong>Що потрібно знати перед початком:</strong> функції, лямбди, функції вищого порядку, посилання на функції (модуль 4), класи (модуль 5), колекції та їхні функціональні операції (модуль 6), інтерфейси, <code>sealed</code>, <code>object</code> та делегування (модуль 7), null-безпека (модуль 2).</div>
+
+<h2>Блок 1 · Extension-функції, receiver, scope-функції</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>1</td>
+    <td><a href="0001-extension-funktsii.html">Extension-функції</a></td>
+    <td>Синтаксис <code>fun Тип.name()</code>, receiver і <code>this</code>, extension над своїми типами.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td><a href="0002-extension-pravyla.html">Правила extension-функцій і властивості</a></td>
+    <td>Метод класу виграє, статична диспетчеризація, extension-властивості, nullable receiver.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td><a href="0003-lambda-z-receiver.html">Лямбди з receiver і міні-DSL</a></td>
+    <td><code>T.() -&gt; Unit</code>, <code>buildString</code>, міні-DSL <code>menu { … }</code>.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>4</td>
+    <td><a href="0004-let-run-also.html">Scope-функції: let, run, also</a></td>
+    <td>Два питання (it/this, що повертає), <code>?.let</code>, <code>also</code>, <code>run</code>.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>5</td>
+    <td><a href="0005-apply-with-takeif.html">Scope-функції: apply, with і вибір потрібної</a></td>
+    <td><code>apply</code>, <code>with</code>, <code>takeIf</code>/<code>takeUnless</code>, таблиця вибору, пастки вкладення.</td>
+    <td>~9 хв</td>
+  </tr>
+</table>
+<h2>Блок 2 · Мова, що читається: infix, оператори, fun interface</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>6</td>
+    <td><a href="0006-infix.html">infix-функції</a></td>
+    <td><code>infix</code> у стандартній бібліотеці та власні, пріоритет, «фразові» запити.</td>
+    <td>~7 хв</td>
+  </tr>
+  <tr>
+    <td>7</td>
+    <td><a href="0007-operatory-1.html">Перевантаження операторів: арифметика і порівняння</a></td>
+    <td><code>plus</code>/<code>minus</code>/<code>times</code>/<code>unaryMinus</code>, <code>compareTo</code>, <code>+=</code>: plus чи plusAssign.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>8</td>
+    <td><a href="0008-operatory-2.html">Оператори індексації, in, invoke, for і деструктуризація</a></td>
+    <td><code>get</code>/<code>set</code>, <code>contains</code>, <code>iterator</code>, <code>invoke</code>, <code>componentN</code>.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>9</td>
+    <td><a href="0009-fun-interface.html">fun interface і SAM-конверсія</a></td>
+    <td><code>fun interface</code>, SAM-конверсія, Runnable/Comparator, функціональний тип чи fun interface.</td>
+    <td>~9 хв</td>
+  </tr>
+</table>
+<h2>Блок 3 · Замикання та підсумок</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>10</td>
+    <td><a href="0010-zamykannya-lokalni-funktsii.html">Замикання і локальні функції</a></td>
+    <td>Замикання, змінний стан, локальні функції, пастка <code>for</code> проти <code>while</code>.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>11</td>
+    <td><a href="0011-tic-tac-toe-refactor.html">Проєкт: «Хрестики-нулики» — повторне складання</a></td>
+    <td>Повторне складання рушія: extension, <code>Board</code>, <code>at</code>, <code>Controller</code>, <code>logged</code>, DSL ходів.</td>
+    <td>~10 хв</td>
+  </tr>
+</table>
+
+<h3 style="margin-top:32px">Що навмисно відкладено</h3>
+<table>
+  <tr><th>Тема</th><th>Де вивчатиметься</th></tr>
+  <tr><td>generics (<code>&lt;T&gt;</code>), <code>typealias</code>, винятки та <code>Result</code></td><td><a href="../../../glossary/index.html#generics">модуль 9</a></td></tr>
+  <tr><td><code>inline</code>, <code>noinline</code>, <code>crossinline</code>, non-local <code>return</code>, <code>reified</code>, <code>tailrec</code></td><td><a href="../../../glossary/index.html#inline-function">модуль 9</a> (разом із generics: вони потрібні, зокрема, для <code>reified</code>)</td></tr>
+  <tr><td><code>lateinit</code>, делегування властивостей</td><td><a href="../../../glossary/index.html#property-delegation">модуль 9</a></td></tr>
+</table>
+
+<h3 style="margin-top:32px">Довідкові матеріали</h3>
+<table>
+  <tr><th>Документ</th><th>Опис</th></tr>
+  <tr><td><a href="../reference/0001-extension-scope-funktsii.html">Extension, receiver, scope-функції — шпаргалка</a></td><td>extension, лямбди з receiver, scope-функції (уроки 1–5)</td></tr>
+  <tr><td><a href="../reference/0002-infix-operatory-fun-interface.html">infix, оператори, fun interface — шпаргалка</a></td><td>infix, оператори, fun interface (уроки 6–9)</td></tr>
+  <tr><td><a href="../reference/0003-zamykannya-proiekt.html">Замикання, проєкт «Хрестики-нулики 2» — шпаргалка</a></td><td>замикання, проєкт (уроки 10–11)</td></tr>
+</table>
+
+<p><a href="../../m07-advanced-classes/lessons/index.html">← Попередній модуль: Просунуті класи</a> · <a href="../../../glossary/index.html#generics">Наступний модуль: Просунуті теми →</a></p>
+
+</div>
+</body>
+</html>

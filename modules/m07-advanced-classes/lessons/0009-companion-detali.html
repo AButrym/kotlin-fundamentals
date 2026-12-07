@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 9: Companion object: деталі</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 9 з 13 · ~8 хв</p>
+  <h1>Companion object: деталі</h1>
+  <p class="subtitle">Іменований companion, фабрики з приватним конструктором, companion в інтерфейсі.</p>
+</header>
+
+<h2>1. Що ми вже знаємо</h2>
+<p>У <a href="../../m05-classes/lessons/0006-companion-object.html">модулі «Класи»</a> <a href="../../../glossary/index.html#companion-object">companion object</a> з’явився як місце для <code>const val</code>, фабрик і лічильника, спільних для всіх екземплярів. Тепер розглянемо його докладніше: companion — це справжній <strong>об’єкт</strong>, а не просто «статичний блок».</p>
+<h2>2. Фабрики та приватний конструктор</h2>
+<p>Типовий прийом: закрити конструктор і дозволити створювати об’єкти лише через іменовані фабричні методи в companion. Companion бачить <code>private</code>-члени свого класу, тому звертатись до <code>private constructor</code> може лише він:</p>
+<pre><code>class Player private constructor(val name: String, val isBot: Boolean) {
+
+    companion object Factory {
+        const val MAX_PLAYERS = 2
+        private var created = 0                   // companion бачить private-члени класу
+
+        fun human(name: String): Player {
+            created++
+            return Player(name, false)
+        }
+
+        fun bot(): Player {
+            created++
+            return Player("Бот", true)
+        }
+
+        fun created(): Int = created
+    }
+}
+
+val a = Player.human("Оля")
+val b = Player.bot()
+println(Player.created())                         // 2
+// val p = Player("x", false)                     // помилка: конструктор private</code></pre>
+<p>Чим це краще за публічний конструктор? Фабрика має <strong>ім’я</strong> (<code>human</code>, <code>bot</code> — зрозуміліше за <code>Player("Бот", true)</code>), може повертати вже створені об’єкти, перевіряти аргументи й змінювати внутрішнє представлення, не ламаючи користувачів.</p>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Навіщо класу <code>private constructor</code> разом із фабриками в companion?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Щоб об’єкти можна було створювати лише через іменовані фабрики</button>
+    <button class="quiz-option" data-choice="B">Щоб клас не можна було використовувати взагалі</button>
+    <button class="quiz-option" data-choice="C">Це необхідно для будь-якого companion</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: ззовні конструктор недоступний, тож весь контроль над створенням у фабриках." data-wrong="Ні: companion не вимагає приватного конструктора — це лише популярний прийом для контролю створення."></p>
+</div>
+<h2>3. Companion можна назвати</h2>
+<p>Ім’я companion необов’язкове; без нього він називається <code>Companion</code>. Якщо ім’я дано, до нього можна звертатись і явно: <code>Player.Factory.bot()</code> — це те саме, що <code>Player.bot()</code>. Ім’я корисне, коли companion передають як значення або потрібно розрізнити кілька вкладених об’єктів.</p>
+<h2>4. const val чи val</h2>
+<ul>
+  <li><code>const val</code> — константа <strong>часу компіляції</strong>: лише <code>Int</code>, <code>String</code>, <code>Boolean</code> та інші примітиви; значення відоме до запуску.</li>
+  <li><code>val</code> у companion — звичайна властивість: будь-якого типу, обчислюється один раз при завантаженні класу (наприклад, <code>List(9) { '.' }</code>).</li>
+</ul>
+<h2>5. Companion як значення: реалізація інтерфейсу</h2>
+<p>Оскільки companion — об’єкт, він може <strong>реалізовувати інтерфейс</strong>, а ім’я класу в виразі означає його companion:</p>
+<pre><code>interface Describer {
+    fun info(): String
+}
+
+class Config {
+    companion object : Describer {
+        override fun info() = "Config v1"
+    }
+}
+
+fun show(d: Describer) = println(d.info())
+
+show(Config)               // Config v1 — «Config» тут означає Config.Companion</code></pre>
+<h2>6. Companion в інтерфейсі</h2>
+<p>Companion мають не лише класи, а й інтерфейси — це зручне місце для констант і «стартових» значень, пов’язаних із контрактом. Саме так влаштований наш рушій:</p>
+<pre><code>interface CrossNought {
+    fun update(state: GameState, move: Position): GameState
+    fun status(board: List&lt;Cell&gt;): GameStatus
+
+    companion object {
+        const val DIM = 3
+        val initialBoard = List(DIM * DIM) { '.' }
+    }
+}
+
+println(CrossNought.DIM)                          // 3</code></pre>
+<div class="callout">У класу може бути лише <strong>один</strong> companion object. А «статичні» члени, як у Java, у Kotlin не існують: їх роль виконують companion або функції верхнього рівня (їх ви вже знаєте з <a href="../../m04-functions/lessons/0001-funktsii-osnovy.html">модуля «Функції»</a>).</div>
+<div class="quiz" data-answer="один|1|лише один">
+  <div class="q">Скільки companion object може мати один клас?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>7. Практика</h2>
+
+<div class="callout">Створіть клас <code>Temperature private constructor(val celsius: Double)</code> з companion-фабриками <code>fromCelsius(c: Double)</code> і <code>fromFahrenheit(f: Double)</code> (формула <code>(f - 32) * 5 / 9</code>). Додайте <code>const val ABSOLUTE_ZERO = -273.15</code>. Спробуйте викликати конструктор напряму — прочитайте помилку.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/aPjQIW6pL?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/aPjQIW6pL?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-enum-sealed-object-companion.html">«enum, sealed, object, companion — шпаргалка»</a> (уроки 6–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0008-object.html">← Попередній урок</a> · <a href="0010-vkladeni-klasy.html">Наступний урок: Вкладені, inner і локальні класи →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

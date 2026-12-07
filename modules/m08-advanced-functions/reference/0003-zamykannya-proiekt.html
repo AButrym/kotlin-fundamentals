@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Довідка: Замикання, проєкт «Хрестики-нулики 2» — шпаргалка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="../lessons/index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Довідка</p>
+  <h1>Замикання, проєкт «Хрестики-нулики 2» — шпаргалка</h1>
+  <p class="subtitle">Для уроків 10–11: замикання, локальні функції та підсумковий проєкт.</p>
+</header>
+
+<h2>1. Замикання</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td>лямбда захоплює змінні</td><td>бачить <code>val</code>/<code>var</code> з оточення, навіть після виходу з функції</td></tr>
+  <tr><td><code>fun makeCounter(): () -&gt; Int { var c = 0; return { ++c } }</code></td><td>кожен виклик — окремий <code>c</code></td></tr>
+  <tr><td>читання</td><td>поточне значення в момент виклику, не «знімок»</td></tr>
+  <tr><td><code>for (i in …) list.add { i }</code></td><td>нова <code>i</code> на кожній ітерації</td></tr>
+  <tr><td><code>while (…) { list.add { j }; j++ }</code></td><td>одна спільна <code>j</code> для всіх лямбд</td></tr>
+  <tr><td>локальна функція</td><td><code>fun</code> у <code>fun</code>; бачить параметри зовнішньої; має ім’я, може рекурсувати</td></tr>
+</table>
+
+<h2>2. Проєкт «Хрестики-нулики» (повторне складання)</h2>
+
+<table>
+  <tr><th>Було (м7)</th><th>Стало (м8)</th></tr>
+  <tr><td><code>Player.opponent()</code></td><td><code>val Player.next</code> (extension-властивість)</td></tr>
+  <tr><td><code>when</code> у рендері</td><td><code>val Cell.symbol</code></td></tr>
+  <tr><td><code>List&lt;Cell&gt;</code> + індекси</td><td><code>Board</code> з <code>get</code>, <code>contains</code></td></tr>
+  <tr><td><code>Position(1, 1)</code></td><td><code>1 at 1</code> (infix)</td></tr>
+  <tr><td><code>FirstFreeBot</code>, <code>RandomBot</code>, <code>ScriptedHuman</code></td><td><code>fun interface Controller</code> + лямбди з замиканнями</td></tr>
+  <tr><td><code>LoggingController</code></td><td><code>fun Controller.logged(label)</code> з <code>also</code></td></tr>
+  <tr><td>список ходів</td><td>DSL <code>moves { +(1 at 1) }</code> — receiver-лямбда + <code>unaryPlus</code> + <code>apply</code></td></tr>
+</table>
+
+<h2>3. Що відкладено</h2>
+
+<table>
+  <tr><th>Тема</th><th>Де</th></tr>
+  <tr><td>generics (<code>&lt;T&gt;</code>), typealias, винятки, <code>Result</code></td><td><a href="../../../glossary/index.html#generics">модуль 9</a></td></tr>
+  <tr><td><code>inline</code>, <code>noinline</code>, <code>crossinline</code>, non-local <code>return</code>, <code>reified</code>, <code>tailrec</code></td><td><a href="../../../glossary/index.html#inline-function">модуль 9</a></td></tr>
+  <tr><td><code>lateinit</code>, делегування властивостей</td><td><a href="../../../glossary/index.html#property-delegation">модуль 9</a></td></tr>
+</table>
+
+
+</div>
+</body>
+</html>
