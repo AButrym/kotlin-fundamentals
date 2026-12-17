@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Довідка: inline, reified, винятки, Result — шпаргалка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="../lessons/index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Довідка</p>
+  <h1>inline, reified, винятки, Result — шпаргалка</h1>
+  <p class="subtitle">Для уроків 5–9: inline-родина, reified, tailrec, винятки, Result.</p>
+</header>
+
+<h2>1. inline, reified, tailrec</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>inline fun f(block: () -&gt; Unit)</code></td><td>тіло й лямбда підставляються в місце виклику</td></tr>
+  <tr><td>non-local <code>return</code> у лямбді inline-функції</td><td>виходить із зовнішньої функції; для не-inline — <code>return@name</code></td></tr>
+  <tr><td><code>noinline</code></td><td>лямбду можна зберегти/повернути (лишається об’єктом)</td></tr>
+  <tr><td><code>crossinline</code></td><td>лямбда підставляється, але <code>return</code> без мітки заборонено</td></tr>
+  <tr><td><code>inline fun &lt;reified T&gt; …</code></td><td><code>T</code> доступний під час виконання: <code>x is T</code>, <code>T::class</code></td></tr>
+  <tr><td><code>tailrec fun f(…)</code></td><td>хвостовий рекурсивний виклик → цикл (без росту стеку); акумулятор</td></tr>
+</table>
+
+<h2>2. Винятки</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>try { … } catch (e: E) { … } finally { … }</code></td><td><code>try</code> — вираз; <code>finally</code> виконується завжди</td></tr>
+  <tr><td><code>throw IllegalStateException("…")</code></td><td>кинути виняток (тип <code>Nothing</code>)</td></tr>
+  <tr><td>ієрархія</td><td><code>Throwable</code> → <code>Error</code> / <code>Exception</code> → <code>RuntimeException</code> → …</td></tr>
+  <tr><td>checked-винятків немає</td><td>компілятор не змушує ловити чи оголошувати</td></tr>
+  <tr><td><code>require(c) { msg }</code></td><td><code>IllegalArgumentException</code> — перевірка аргументів</td></tr>
+  <tr><td><code>check(c) { msg }</code></td><td><code>IllegalStateException</code> — перевірка стану</td></tr>
+  <tr><td><code>requireNotNull</code> / <code>checkNotNull</code></td><td>перевірка на null зі smart cast</td></tr>
+  <tr><td><code>error(msg)</code> / <code>TODO(msg)</code></td><td><code>IllegalStateException</code> / <code>NotImplementedError</code></td></tr>
+  <tr><td><code>class MyEx(val x: Int) : Exception("…")</code></td><td>власний виняток з даними</td></tr>
+</table>
+
+<h2>3. Result</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>runCatching { … }</code></td><td><code>Result&lt;T&gt;</code>: значення або виняток (ловить <code>Throwable</code>)</td></tr>
+  <tr><td><code>getOrNull()</code>, <code>getOrElse { }</code>, <code>exceptionOrNull()</code></td><td>дістати значення чи запасне</td></tr>
+  <tr><td><code>map</code>, <code>recover</code>, <code>fold(onSuccess, onFailure)</code></td><td>перетворити, відновити, розгорнути</td></tr>
+  <tr><td>власний <code>sealed interface Outcome&lt;out T, out E&gt;</code></td><td>помилки предметної області як іменовані варіанти</td></tr>
+  <tr><td>виняток чи значення</td><td>збій програміста — виняток; очікувана невдача — <code>null</code>/<code>Result</code></td></tr>
+</table>
+
+
+</div>
+</body>
+</html>

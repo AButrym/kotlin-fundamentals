@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 5: Композиція та делегування за допомогою by</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 5 з 13 · ~10 хв</p>
+  <h1>Композиція та делегування за допомогою by</h1>
+  <p class="subtitle">Як «підключити» готову поведінку до класу без успадкування і без шаблонного коду.</p>
+</header>
+
+<h2>1. Композиція замість успадкування</h2>
+<p>Успадкування жорстке: клас має лише одного предка і назавжди прив’язаний до нього. Альтернатива — <strong>композиція</strong>: клас не «є» різновидом іншого, а <strong>має</strong> всередині об’єкт і передає йому роботу. Це <a href="../../../glossary/index.html#delegation">делегування</a> (delegation): один об’єкт доручає виконання запиту іншому.</p>
+<p>Розгляньмо кавову машину: вона має млин і котел, кожен із яких — окремий компонент зі своїм інтерфейсом.</p>
+<pre><code>interface Grinder {
+    fun grind(): String
+    fun status(): String
+}
+
+interface Boiler {
+    fun heat(): String
+    fun status(): String
+}
+
+class BurrGrinder : Grinder {
+    override fun grind() = "мелю зерна"
+    override fun status() = "млин: готовий"
+}
+
+class ElectricBoiler : Boiler {
+    override fun heat() = "грію воду"
+    override fun status() = "котел: 92°C"
+}</code></pre>
+<h2>2. Делегування вручну: багато шаблонного коду</h2>
+<p>Хочемо, щоб машина сама була <code>Grinder</code> — тобто могла викликатись як <code>machine.grind()</code>. Вручну це пересилання кожного методу:</p>
+<pre><code>class ManualMachine(private val grinder: Grinder) : Grinder {
+    override fun grind() = grinder.grind()        // просто пересилаємо
+    override fun status() = grinder.status()
+}</code></pre>
+<p>З двома-трьома методами це терпимо. Але інтерфейс виросте — і доведеться дописувати такі «однорядкові» методи для кожного нового члена.</p>
+<h2>3. by: компілятор пише пересилання сам</h2>
+<p>Kotlin має вбудоване делегування інтерфейсів. Слово <code>by</code> після інтерфейсу означає «усі члени цього інтерфейсу пересилай ось цьому об’єкту»:</p>
+<pre><code>class SimpleMachine(private val grinder: Grinder) : Grinder by grinder
+
+println(SimpleMachine(BurrGrinder()).status())    // млин: готовий</code></pre>
+<p>Один рядок замість шаблонних методів. Клас <code>SimpleMachine</code> <strong>є</strong> <code>Grinder</code> (його можна передати туди, де чекають <code>Grinder</code>), але реальну роботу робить переданий об’єкт.</p>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Що означає <code>class SimpleMachine(g: Grinder) : Grinder by g</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Усі методи <code>Grinder</code> у <code>SimpleMachine</code> пересилаються об’єкту <code>g</code></button>
+    <button class="quiz-option" data-choice="B"><code>SimpleMachine</code> успадковує клас <code>Grinder</code></button>
+    <button class="quiz-option" data-choice="C"><code>g</code> стає глобальною змінною</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: компілятор генерує методи-пересилання для всіх членів інтерфейсу." data-wrong="Ні: Grinder — інтерфейс, а by g вказує, кому пересилати виклики його методів."></p>
+</div>
+<h2>4. Кілька делегатів і власні перевизначення</h2>
+<p>Один клас може делегувати <strong>різним об’єктам</strong> різні інтерфейси. А частину членів можна взяти під свій контроль, написавши <code>override</code> у тілі — власна версія завжди сильніша за делеговану:</p>
+<pre><code>class CoffeeMachine(
+    private val grinder: Grinder,
+    private val boiler: Boiler,
+) : Grinder by grinder, Boiler by boiler {
+
+    override fun status() = grinder.status() + "; " + boiler.status()
+    override fun heat() = "(обережно!) " + boiler.heat()
+
+    fun makeCoffee() = listOf(grind(), heat()).joinToString(", ")
+}
+
+val m = CoffeeMachine(BurrGrinder(), ElectricBoiler())
+println(m.status())        // млин: готовий; котел: 92°C
+println(m.makeCoffee())    // мелю зерна, (обережно!) грію воду</code></pre>
+<p>Тут обидва інтерфейси мають <code>status()</code> — це конфлікт, як у <a href="0004-interface-default-konflikty.html">попередньому уроці</a>. Компілятор вимагає явного <code>override</code>, і ми самі вирішуємо, як їх поєднати.</p>
+<h2>5. Пастка: делегат не бачить перевизначень обгортки</h2>
+<p>Делегат — звичайний об’єкт, який нічого не знає про те, що його «загорнули». Тож якщо обгортка перевизначила <code>name</code>, а <code>hello()</code> делегується, то <code>hello()</code> у делегата продовжує користуватись <strong>його власним</strong> <code>name</code>:</p>
+<pre><code>interface Named {
+    val name: String
+    fun hello(): String
+}
+
+class BaseNamed : Named {
+    override val name = "base"
+    override fun hello() = "hello from $name"
+}
+
+class Wrapper(inner: Named) : Named by inner {
+    override val name = "wrapper"
+}
+
+val w = Wrapper(BaseNamed())
+println(w.name)       // wrapper
+println(w.hello())    // hello from base   (!)</code></pre>
+<div class="warn">Це не помилка, а наслідок того, що <code>by</code> — це <strong>пересилання</strong>, а не успадкування. Якщо вам потрібно, щоб внутрішні виклики бачили перевизначення, перевизначайте й усі пов’язані методи — або використовуйте звичайне успадкування.</div>
+<p>Де це застосовують: «декоратори» (додати до наявного об’єкта журнал, кеш, перевірку, не пишучи всі методи заново — приклад у підсумковому <a href="0013-tic-tac-toe.html">уроці</a>); вибір реалізації «на льоту» (різні логери, різні сховища); повторне використання поведінки без глибоких ієрархій. Делегування <strong>властивостей</strong> (<code>by lazy</code> тощо) — це споріднена, але окрема можливість — у <a href="../../../glossary/index.html#property-delegation">модулі 9</a>.</p>
+<div class="quiz" data-answer="by">
+  <div class="q">Яке слово між інтерфейсом і об’єктом-делегатом вказує, що виклики треба пересилати: <code>class A : I ??? obj</code>?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<div class="callout callout--source">
+  <span class="callout-label">Додаткове джерело</span>
+  <p>Додатково: розділ про делегування класів у книзі Dave Leeds «Kotlin: An Illustrated Guide» — <a href="https://typealias.com/start/kotlin-delegation/" target="_blank" rel="noopener">Introduction to Class Delegation</a>. Підходить для самостійного читання (англійською), там розібрано ту саму послідовність — від ручного пересилання до <code>by</code> — на прикладі ресторану. Офіційна документація: <a href="https://kotlinlang.org/docs/delegation.html" target="_blank" rel="noopener">Kotlin Docs: Delegation</a>.</p>
+</div>
+
+<h2>6. Практика</h2>
+
+<div class="callout">Створіть інтерфейс <code>Printer { fun print(text: String) }</code> з реалізаціями <code>ConsolePrinter</code> і <code>PrefixPrinter(prefix)</code>. Напишіть клас <code>Report(printer: Printer) : Printer by printer</code> і додайте до нього метод <code>summary()</code>. Потім зробіть <code>LoudPrinter(inner: Printer) : Printer by inner</code> з перевизначеним <code>print</code>, що друкує текст великими літерами й викликає <code>inner.print</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/e6vyDVnB1?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/e6vyDVnB1?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-open-abstract-interface-delegation.html">«open, abstract, interface, делегування — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0004-interface-default-konflikty.html">← Попередній урок</a> · <a href="0006-enum-class.html">Наступний урок: enum class: фіксований набір значень →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 2: Обмеження параметра типу</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 2 з 13 · ~8 хв</p>
+  <h1>Обмеження параметра типу</h1>
+  <p class="subtitle">Коли <code>T</code> — не будь-який тип, а такий, що вміє потрібні речі: <code>T : Comparable&lt;T&gt;</code>, <code>where</code>, <code>T : Any</code>.</p>
+</header>
+
+<h2>1. Навіщо обмеження</h2>
+<p>Усередині generic-функції ми майже нічого не знаємо про <code>T</code>: це «якийсь тип». Спробуємо написати <code>maxOf2(a, b)</code> — порівняти значення не вийде, бо не всі типи порівнюються. Рішення — <a href="../../../glossary/index.html#type-constraint">верхня межа</a>: <code>T : Comparable&lt;T&gt;</code> означає «<code>T</code> має реалізувати <code>Comparable</code>»:</p>
+<pre><code>fun &lt;T : Comparable&lt;T&gt;&gt; maxOf2(a: T, b: T): T = if (a &gt;= b) a else b
+
+maxOf2(3, 7)                 // 7
+maxOf2("яблуко", "банан")    // яблуко
+// maxOf2(Any(), Any())      // помилка: Any не Comparable</code></pre>
+<p>Тепер у тілі функції доступні <code>&lt;</code>, <code>&gt;</code>, <code>compareTo</code> — бо <a href="../../../glossary/index.html#comparable"><code>Comparable</code></a> вже відомий вам із <a href="../../m07-advanced-classes/lessons/0012-equals-hashcode-comparable.html">модуля 7</a>. Те саме працює для власних класів, що реалізують <code>Comparable</code>:</p>
+<pre><code>class Person(override val name: String, val age: Int) : Named, Comparable&lt;Person&gt; {
+    override fun compareTo(other: Person): Int = age.compareTo(other.age)
+}
+
+maxOf2(Person("Оля", 30), Person("Іван", 41))   // Іван (41)</code></pre>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що означає <code>fun &lt;T : Comparable&lt;T&gt;&gt; biggest(list: List&lt;T&gt;)</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>T</code> — будь-який тип</button>
+    <button class="quiz-option" data-choice="B"><code>T</code> має вміти порівнюватись із собою</button>
+    <button class="quiz-option" data-choice="C"><code>T</code> має бути числом</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: верхня межа вимагає, щоб T реалізував Comparable&lt;T&gt;." data-wrong="Ні: після двокрапки стоїть обмеження — T має бути підтипом Comparable&lt;T&gt;."></p>
+</div>
+<h2>2. Кілька обмежень: where</h2>
+<p>Якщо потрібно вимагати від <code>T</code> дві речі, обмеження виносять у <code>where</code>:</p>
+<pre><code>interface Named { val name: String }
+
+fun &lt;T&gt; printOldest(people: List&lt;T&gt;) where T : Named, T : Comparable&lt;T&gt; {
+    val oldest = people.maxOrNull() ?: return
+    println("Найстарший: ${oldest.name}")
+}</code></pre>
+<p>У <code>T</code> одночасно є <code>name</code> (від <code>Named</code>) і порівняння (від <code>Comparable</code>). Без <code>where</code> довелося б вигадувати спільний інтерфейс.</p>
+<h2>3. null і T : Any</h2>
+<p>За замовчуванням верхня межа параметра — <code>Any?</code>, тобто <code>T</code> <strong>може</strong> бути nullable-типом. Якщо потрібно заборонити <code>null</code>, пишуть <code>T : Any</code>:</p>
+<pre><code>fun &lt;T&gt; show(x: T): String = x.toString()             // show(null) дозволено
+fun &lt;T : Any&gt; showNonNull(x: T): String = x.toString() // showNonNull(null) — помилка</code></pre>
+<p>Пов’язано з <a href="../../../glossary/index.html#null-safety">null-безпекою</a>: коли функція має гарантувати «значення точно є», використовуйте <code>T : Any</code>. Результат <code>T?</code> працює так само, як для будь-якого типу.</p>
+<div class="quiz" data-answer="where">
+  <div class="q">Яке слово дозволяє записати кілька обмежень на один параметр типу? (одне слово)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Напишіть <code>fun &lt;T : Comparable&lt;T&gt;&gt; List&lt;T&gt;.isSorted(): Boolean</code>. Додайте <code>fun &lt;T&gt; clamp(x: T, lo: T, hi: T): T where T : Comparable&lt;T&gt;</code> і перевірте для <code>Int</code> та <code>String</code>. Створіть <code>class Product(val price: Int) : Comparable&lt;Product&gt;</code> і знайдіть найдорожчий у списку через <code>biggest()</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l02-type-constraints">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>// Обмеження: T має вміти порівнюватись із собою
+fun &lt;T : Comparable&lt;T&gt;&gt; maxOf2(a: T, b: T): T = if (a &gt;= b) a else b
+
+fun &lt;T : Comparable&lt;T&gt;&gt; List&lt;T&gt;.biggest(): T? {
+    var best: T? = null
+    for (x in this) {
+        if (best == null || x &gt; best) best = x
+    }
+    return best
+}
+
+interface Named {
+    val name: String
+}
+
+class Person(override val name: String, val age: Int) : Named, Comparable&lt;Person&gt; {
+    override fun compareTo(other: Person): Int = age.compareTo(other.age)
+    override fun toString(): String = "$name ($age)"
+}
+
+// Кілька обмежень: where
+fun &lt;T&gt; printOldest(people: List&lt;T&gt;) where T : Named, T : Comparable&lt;T&gt; {
+    val oldest = people.maxOrNull() ?: return
+    println("Найстарший: ${oldest.name}")
+}
+
+// За замовчуванням верхня межа — Any? (допускає null)
+fun &lt;T&gt; show(x: T): String = x.toString()
+
+// T : Any — null заборонено
+fun &lt;T : Any&gt; showNonNull(x: T): String = x.toString()
+
+fun main() {
+    println(maxOf2(3, 7))                         // 7
+    println(maxOf2("яблуко", "банан"))            // яблуко
+    // maxOf2(Any(), Any())                       // помилка: Any не Comparable
+
+    println(listOf(4, 9, 2).biggest())            // 9
+    println(listOf&lt;String&gt;().biggest())           // null
+
+    val people = listOf(Person("Оля", 30), Person("Іван", 41), Person("Марія", 25))
+    println(maxOf2(people[0], people[1]))         // Іван (41)
+    printOldest(people)                           // Найстарший: Іван
+
+    println(show(null))                           // null
+    println(showNonNull("ok"))                    // ok
+    // showNonNull(null)                          // помилка: T : Any
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-generics-typealias.html">«Generics, variance, typealias — шпаргалка»</a> (уроки 1–4).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0001-generics-osnovy.html">← Попередній урок</a> · <a href="0003-variance.html">Наступний урок: Variance: out і in →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

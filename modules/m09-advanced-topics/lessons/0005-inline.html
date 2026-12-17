@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 5: inline, noinline, crossinline</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 5 з 13 · ~10 хв</p>
+  <h1>inline, noinline, crossinline</h1>
+  <p class="subtitle">Підставляємо тіло функції разом із лямбдою в місце виклику — і що з цього випливає.</p>
+</header>
+
+<h2>1. Ціна лямбди</h2>
+<p>У <a href="../../m04-functions/lessons/0006-funktsii-vyshchoho-poryadku.html">модулі 4</a> ви писали функції вищого порядку: вони приймають <a href="../../../glossary/index.html#lambda">лямбду</a>. Звичайно кожна така лямбда — окремий об’єкт, а її виклик — виклик методу цього об’єкта. Для частих коротких операцій (<code>forEach</code>, <code>filter</code>, <code>let</code>) це зайві витрати. Ключове слово <a href="../../../glossary/index.html#inline-function"><code>inline</code></a> просить компілятор <strong>підставити тіло функції і тіло лямбди прямо в місце виклику</strong>:</p>
+<pre><code>inline fun measure(label: String, block: () -&gt; Unit) {
+    println("початок $label")
+    block()
+    println("кінець $label")
+}
+
+measure("обчислення") { println("працюємо") }
+// компілятор підставляє код цілком; жодного об’єкта лямбди не створюється</code></pre>
+<p>Саме тому майже вся функціональна частина стандартної бібліотеки (<code>map</code>, <code>filter</code>, <code>forEach</code>, <code>let</code>, <code>apply</code>, <code>also</code>, <code>run</code>…) оголошена як <code>inline</code>. Практичне правило: <code>inline</code> має сенс для <strong>невеликих</strong> функцій, що приймають лямбди. Для функції без лямбда-параметрів компілятор попередить, що користі немає.</p>
+<h2>2. Бонус: return з лямбди виходить із функції</h2>
+<p>Усередині звичайної лямбди <code>return</code> без мітки заборонений. Але лямбда <code>inline</code>-функції фактично стає частиною вашої функції, тому <code>return</code> у ній виходить <strong>із зовнішньої функції</strong> — це <strong>non-local return</strong>:</p>
+<pre><code>fun firstBig(numbers: List&lt;Int&gt;): Int? {
+    numbers.forEach {                   // forEach — inline
+        if (it &gt; 10) return it          // вихід із firstBig
+    }
+    return null
+}
+
+firstBig(listOf(1, 20, 3, 40))          // 20</code></pre>
+<p>Для <strong>не-inline</strong> функції так не можна: там <code>return</code> лише локальний, із міткою — <code>return@runTwice</code>:</p>
+<pre><code>fun runTwice(action: () -&gt; Unit) { action(); action() }
+
+runTwice {
+    // return                           // помилка: return без мітки
+    return@runTwice                     // вихід лише з лямбди
+}</code></pre>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Чому <code>return it</code> у <code>numbers.forEach { … }</code> виходить із зовнішньої функції?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Бо <code>forEach</code> оголошена як <code>inline</code> і лямбда підставляється в код функції</button>
+    <button class="quiz-option" data-choice="B">Бо так працює будь-яка лямбда</button>
+    <button class="quiz-option" data-choice="C">Бо <code>it</code> — особливе слово</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: код лямбди стає частиною зовнішньої функції, тому return відноситься до неї." data-wrong="Ні: це можливо лише для лямбд inline-функцій. У звичайних лямбдах return без мітки заборонений."></p>
+</div>
+<h2>3. noinline: лямбду потрібно зберегти</h2>
+<p>У <code>inline</code>-функції лямбда — це не значення, а шматок підставленого коду. Її не можна зберегти у змінну чи повернути. Якщо така потреба є, позначте параметр <code>noinline</code>:</p>
+<pre><code>inline fun withCallback(noinline onDone: () -&gt; Unit, block: () -&gt; Unit): () -&gt; Unit {
+    block()
+    return onDone              // onDone — звичайне значення (об’єкт функції)
+}</code></pre>
+<h2>4. crossinline: лямбда викликається «з іншого місця»</h2>
+<p>Якщо лямбду викликають не безпосередньо в тілі функції, а всередині іншого об’єкта чи лямбди (наприклад, <code>Runnable</code>), non-local <code>return</code> було б небезпечним. Тоді параметр позначають <code>crossinline</code> — він лишається підставленим, але <code>return</code> без мітки заборонено:</p>
+<pre><code>inline fun makeTask(crossinline action: () -&gt; Unit): Runnable = Runnable { action() }
+
+makeTask { println("задача виконана") }.run()</code></pre>
+<table>
+  <tr><th>Модифікатор</th><th>Що означає</th></tr>
+  <tr><td>(нічого)</td><td>лямбда підставляється; non-local <code>return</code> дозволено</td></tr>
+  <tr><td><code>noinline</code></td><td>лямбда лишається об’єктом: її можна зберегти чи повернути</td></tr>
+  <tr><td><code>crossinline</code></td><td>лямбда підставляється, але <code>return</code> без мітки заборонено</td></tr>
+</table>
+<div class="quiz" data-answer="noinline">
+  <div class="q">Який модифікатор потрібен, щоб зберегти лямбду з <code>inline</code>-функції у змінну чи повернути її?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Напишіть <code>inline fun &lt;T&gt; logged(label: String, block: () -&gt; T): T</code>, що друкує початок і кінець та повертає результат <code>block</code>. Перевірте non-local <code>return</code> усередині <code>listOf(1,2,3).forEach</code>. Спробуйте написати <code>return</code> у лямбді не-inline функції й виправити його міткою <code>return@…</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l05-inline">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>// inline: тіло функції і лямбда підставляються в місце виклику
+inline fun measure(label: String, block: () -&gt; Unit) {
+    println("початок $label")
+    block()
+    println("кінець $label")
+}
+
+// Звичайна (не inline) функція вищого порядку
+fun runTwice(action: () -&gt; Unit) {
+    action()
+    action()
+}
+
+fun firstBig(numbers: List&lt;Int&gt;): Int? {
+    numbers.forEach {                       // forEach — inline
+        if (it &gt; 10) return it              // non-local return: виходимо з firstBig
+    }
+    return null
+}
+
+fun firstBigNonInline(numbers: List&lt;Int&gt;): Int? {
+    var found: Int? = null
+    runTwice {
+        // return found                     // помилка: у не-inline лямбді return без мітки заборонено
+        found = numbers.firstOrNull { it &gt; 10 }
+        return@runTwice                     // локальний return лише з лямбди
+    }
+    return found
+}
+
+// noinline: лямбду потрібно зберегти як значення
+inline fun withCallback(noinline onDone: () -&gt; Unit, block: () -&gt; Unit): () -&gt; Unit {
+    block()
+    return onDone                           // onDone — значення, його можна повернути
+}
+
+// crossinline: лямбда викликається з іншого контексту (тут — всередині Runnable)
+inline fun makeTask(crossinline action: () -&gt; Unit): Runnable = Runnable { action() }
+
+fun main() {
+    measure("обчислення") {
+        println("працюємо")
+    }
+
+    println(firstBig(listOf(1, 20, 3, 40)))          // 20
+    println(firstBig(listOf(1, 2)))                  // null
+    println(firstBigNonInline(listOf(5, 50)))        // 50
+
+    val callback = withCallback({ println("готово") }) { println("робота") }
+    callback()                                       // готово
+
+    makeTask { println("задача виконана") }.run()    // задача виконана
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-inline-vyniatky-result.html">«inline, reified, винятки, Result — шпаргалка»</a> (уроки 5–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0004-typealias.html">← Попередній урок</a> · <a href="0006-reified-tailrec.html">Наступний урок: reified і tailrec →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

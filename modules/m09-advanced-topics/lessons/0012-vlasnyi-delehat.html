@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 12: Власний делегат властивості</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 12 з 13 · ~9 хв</p>
+  <h1>Власний делегат властивості</h1>
+  <p class="subtitle">Що насправді відбувається за <code>by</code>: <code>getValue</code>, <code>setValue</code> і як написати свій делегат.</p>
+</header>
+
+<h2>1. Контракт делегата</h2>
+<p>Запис <code>var title: String by Trimmed()</code> — це домовленість: коли хтось читає чи змінює <code>title</code>, замість поля викликаються методи об’єкта <code>Trimmed()</code>. Ці методи — <code>getValue</code> і (для <code>var</code>) <code>setValue</code> — позначені <code>operator</code>, як і в уроках про <a href="../../m08-advanced-functions/lessons/0007-operatory-1.html">перевантаження операторів</a> із попереднього модуля. Спершу — найпростіший варіант, без жодних інтерфейсів:</p>
+<pre><code>import kotlin.reflect.KProperty
+
+class Logged&lt;T&gt;(private var value: T) {
+    operator fun getValue(thisRef: Any?, property: KProperty&lt;*&gt;): T {
+        println("читаємо ${property.name}")
+        return value
+    }
+
+    operator fun setValue(thisRef: Any?, property: KProperty&lt;*&gt;, newValue: T) {
+        println("пишемо ${property.name} = $newValue")
+        value = newValue
+    }
+}
+
+class Form {
+    var counter: Int by Logged(0)
+}
+
+val f = Form()
+f.counter = 5       // пишемо counter = 5
+println(f.counter)  // читаємо counter, потім 5</code></pre>
+<p><code>thisRef</code> — об’єкт, якому належить властивість (тут <code>Form</code>), <code>property</code> — «опис» властивості, звідки можна взяти ім’я (<code>property.name</code>). Поле для значення живе в <strong>делегаті</strong>, а не в <code>Form</code>: компілятор додає до класу приховане поле з делегатом (<code>counter$delegate</code>).</p>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Які методи має мати делегат для <code>var</code>-властивості?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>getValue</code> і <code>setValue</code> (з <code>operator</code>)</button>
+    <button class="quiz-option" data-choice="B">Лише <code>get</code></button>
+    <button class="quiz-option" data-choice="C"><code>invoke</code> і <code>iterator</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: читання — getValue, запис — setValue." data-wrong="Ні: за var стоять методи getValue та setValue; для val достатньо getValue."></p>
+</div>
+<h2>2. Через інтерфейс ReadWriteProperty</h2>
+<p>Ті самі методи можна оголосити, реалізувавши готові інтерфейси <code>ReadOnlyProperty</code> (для <code>val</code>) чи <code>ReadWriteProperty</code> (для <code>var</code>). Це надійніше — компілятор нагадає про сигнатури:</p>
+<pre><code>import kotlin.properties.ReadWriteProperty
+
+class Trimmed : ReadWriteProperty&lt;Any?, String&gt; {
+    private var value = ""
+
+    override fun getValue(thisRef: Any?, property: KProperty&lt;*&gt;): String = value
+
+    override fun setValue(thisRef: Any?, property: KProperty&lt;*&gt;, value: String) {
+        this.value = value.trim()
+    }
+}
+
+class Form {
+    var title: String by Trimmed()
+}
+
+val form = Form()
+form.title = "   Хрестики-нулики   "
+println("[${form.title}]")          // [Хрестики-нулики]</code></pre>
+<p>Обидва параметри інтерфейсу — <code>&lt;Any?, String&gt;</code> — це тип власника (<code>thisRef</code>) і тип властивості. <code>Any?</code> означає «підходить для будь-якого класу».</p>
+<h2>3. Делегування іншій властивості</h2>
+<p>Делегатом може бути й інша властивість — через посилання на неї (<a href="../../../glossary/index.html#function-reference">посилання <code>::</code></a>):</p>
+<pre><code>class Settings {
+    var theme: String = "світла"
+    var skin: String by this::theme       // skin — псевдонім theme
+}
+
+val s = Settings()
+s.skin = "темна"
+println(s.theme)                          // темна</code></pre>
+<h2>4. by для класу і by для властивості</h2>
+<table>
+  <tr><th></th><th>Делегування класу (модуль 7)</th><th>Делегування властивості (цей модуль)</th></tr>
+  <tr><td>Запис</td><td><code>class A : I by x</code></td><td><code>var p: T by x</code></td></tr>
+  <tr><td>Що передається</td><td>усі методи інтерфейсу <code>I</code></td><td>читання й запис однієї властивості</td></tr>
+  <tr><td>Вимоги до <code>x</code></td><td>реалізує інтерфейс <code>I</code></td><td>має <code>getValue</code>/<code>setValue</code></td></tr>
+</table>
+<div class="quiz" data-answer="getValue">
+  <div class="q">Який метод делегата викликається при читанні властивості? (назва)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Напишіть делегат <code>class Clamped(private val min: Int, private val max: Int) : ReadWriteProperty&lt;Any?, Int&gt;</code>, що обрізає значення до діапазону, і застосуйте його: <code>var volume: Int by Clamped(0, 100)</code>. Напишіть <code>class Counter</code> з <code>getValue</code>, що рахує кількість читань.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l12-custom-delegate">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
+
+// Варіант 1: просто методи getValue/setValue з operator
+class Logged&lt;T&gt;(private var value: T) {
+    operator fun getValue(thisRef: Any?, property: KProperty&lt;*&gt;): T {
+        println("читаємо ${property.name}")
+        return value
+    }
+
+    operator fun setValue(thisRef: Any?, property: KProperty&lt;*&gt;, newValue: T) {
+        println("пишемо ${property.name} = $newValue")
+        value = newValue
+    }
+}
+
+// Варіант 2: інтерфейс ReadWriteProperty
+class Trimmed : ReadWriteProperty&lt;Any?, String&gt; {
+    private var value = ""
+
+    override fun getValue(thisRef: Any?, property: KProperty&lt;*&gt;): String = value
+
+    override fun setValue(thisRef: Any?, property: KProperty&lt;*&gt;, value: String) {
+        this.value = value.trim()
+    }
+}
+
+class Form {
+    var title: String by Trimmed()
+    var counter: Int by Logged(0)
+}
+
+// Делегування іншій властивості
+class Settings {
+    var theme: String = "світла"
+    var skin: String by this::theme
+}
+
+fun main() {
+    val form = Form()
+    form.title = "   Хрестики-нулики   "
+    println("[${form.title}]")                    // [Хрестики-нулики]
+
+    form.counter = 5                              // пишемо counter = 5
+    println(form.counter)                         // читаємо counter / 5
+    form.counter += 1                             // читаємо counter / пишемо counter = 6
+
+    val s = Settings()
+    s.skin = "темна"
+    println(s.theme)                              // темна
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-lateinit-delehaty-proiekt.html">«lateinit, делегати властивостей, проєкт MVI — шпаргалка»</a> (уроки 10–13).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0011-lazy-observable.html">← Попередній урок</a> · <a href="0013-tic-tac-toe-mvi.html">Наступний урок: Проєкт: «Хрестики-нулики» → ViewModel та Intent/State →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

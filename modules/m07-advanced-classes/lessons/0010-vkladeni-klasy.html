@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 10: Вкладені, inner і локальні класи</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 10 з 13 · ~8 хв</p>
+  <h1>Вкладені, inner і локальні класи</h1>
+  <p class="subtitle">Клас усередині класу: коли це спрощує код і чим вкладений відрізняється від inner.</p>
+</header>
+
+<h2>1. Вкладений клас</h2>
+<p>Клас можна оголосити <strong>всередині іншого класу</strong>. Така структура підкреслює, що внутрішній клас має сенс лише в зв’язці із зовнішнім — і не засмічує загальний простір імен. За замовчуванням це <a href="../../../glossary/index.html#nested-class">вкладений клас</a>: він <strong>не знає</strong> про екземпляр зовнішнього і звертатись до нього треба через ім’я зовнішнього:</p>
+<pre><code>class Board(private val cells: MutableList&lt;Char&gt;) {
+
+    class Position(val row: Int, val col: Int) {
+        fun index() = row * 3 + col
+    }
+
+    fun put(p: Position, mark: Char) {
+        cells[p.index()] = mark
+    }
+}
+
+val b = Board(MutableList(9) { '.' })
+b.put(Board.Position(0, 1), 'X')            // Board.Position — повне ім’я вкладеного класу</code></pre>
+<p>Створювати <code>Board.Position</code> можна без об’єкта <code>Board</code>: вкладений клас — звичайний клас, лише з іменем «через крапку». Він <strong>не бачить</strong> членів зовнішнього екземпляра (їх у нього немає).</p>
+<h2>2. inner: клас, прив’язаний до об’єкта</h2>
+<p>Якщо внутрішньому класу потрібен доступ до конкретного екземпляра зовнішнього (його властивостей), додають <code>inner</code>. Такий об’єкт створюється <strong>через екземпляр</strong> і зберігає посилання на нього. До зовнішнього екземпляра звертаються через мітку <code>this@Board</code>:</p>
+<pre><code>class Board(private val cells: MutableList&lt;Char&gt;) {
+
+    inner class Row(private val row: Int) {
+        fun text(): String {
+            var s = ""
+            for (c in 0 until 3) s += cells[row * 3 + c]     // бачить cells зовнішнього Board
+            return s
+        }
+        fun owner(): Board = this@Board                      // посилання на зовнішній екземпляр
+    }
+
+    fun row(i: Int) = Row(i)
+}
+
+val board = Board(MutableList(9) { '.' })
+println(board.row(0).text())                  // ...
+// val bad = Board.Row(0)                     // помилка: потрібен екземпляр Board</code></pre>
+<table>
+  <tr><th></th><th>вкладений (<code>class</code>)</th><th><code>inner class</code></th></tr>
+  <tr><td>Створення</td><td><code>Board.Position(0, 1)</code></td><td><code>board.Row(0)</code> (через об’єкт)</td></tr>
+  <tr><td>Бачить члени зовнішнього екземпляра</td><td>ні</td><td>так</td></tr>
+  <tr><td>Тримає посилання на зовнішній</td><td>ні</td><td>так (це має ціну в пам’яті)</td></tr>
+  <tr><td>Коли обирати</td><td>за замовчуванням</td><td>лише коли справді потрібен зовнішній об’єкт</td></tr>
+</table>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Вкладеному класу (без <code>inner</code>) потрібно прочитати <code>cells</code> конкретного <code>Board</code>. Що робити?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Нічого: вкладений клас бачить <code>cells</code> автоматично</button>
+    <button class="quiz-option" data-choice="B">Зробити його <code>inner</code></button>
+    <button class="quiz-option" data-choice="C">Позначити його <code>open</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: inner зберігає зв’язок із конкретним екземпляром зовнішнього класу." data-wrong="Ні: звичайний вкладений клас не має посилання на зовнішній об’єкт, тому не бачить його властивостей."></p>
+</div>
+<h2>3. Приватні вкладені класи: деталь реалізації</h2>
+<p>Вкладений клас може бути <code>private</code> — його бачить лише зовнішній клас. Це зручно для допоміжних структур, яких ззовні не повинно бути видно:</p>
+<pre><code>class Board(private val cells: MutableList&lt;Char&gt;) {
+    private class Snapshot(val data: List&lt;Char&gt;)         // ззовні Snapshot не існує
+    private var last: Snapshot? = null                    // Snapshot? — nullable-тип (модуль 2)
+
+    fun undo() {
+        val s = last
+        if (s != null) {
+            for (i in cells.indices) cells[i] = s.data[i]
+        }
+    }
+}</code></pre>
+<h2>4. Вкладені підтипи як іменний простір</h2>
+<p>Дуже поширений прийом — оголошувати підтипи sealed-ієрархії всередині самого інтерфейсу. Тоді повні імена читаються природно (<code>Result.Ok</code>, <code>Move.Place</code>):</p>
+<pre><code>sealed interface Result {
+    data class Ok(val value: Int) : Result
+    data class Fail(val reason: String) : Result
+}
+
+fun divide(a: Int, b: Int): Result =
+    if (b == 0) Result.Fail("ділення на нуль") else Result.Ok(a / b)</code></pre>
+<p>Так само вкладати можна <code>enum class</code>, <code>object</code>, <code>interface</code>. Окрім ієрархій, вкладені класи оголошують для рідкісних допоміжних типів, які мають сенс лише в зв’язці з головним класом.</p>
+<h2>5. Локальні класи</h2>
+<p>Клас можна оголосити навіть <strong>усередині функції</strong> — він існуватиме лише там. Ззовні функції його не видно:</p>
+<pre><code>fun main() {
+    class Pair2(val a: Int, val b: Int)
+    val p = Pair2(3, 4)
+    println(p.a + p.b)                        // 7
+}</code></pre>
+<div class="quiz" data-answer="inner">
+  <div class="q">Яке слово додають до вкладеного класу, щоб він мав доступ до членів зовнішнього екземпляра?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>6. Практика</h2>
+
+<div class="callout">Створіть клас <code>Library</code> з приватним списком книг і вкладеним <code>data class Book(val title: String, val year: Int)</code>. Додайте <code>inner class Shelf</code>, що повертає назви книг певного року. Створіть <code>Library.Book</code> без екземпляра <code>Library</code>, а <code>Shelf</code> — лише через екземпляр.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/1htFlVw_Y?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/1htFlVw_Y?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-vkladeni-vydymist-equals-proiekt.html">«Вкладені класи, видимість, equals/Comparable, проєкт — шпаргалка»</a> (уроки 10–13).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0009-companion-detali.html">← Попередній урок</a> · <a href="0011-vydymist-protected-internal.html">Наступний урок: Модифікатори видимості: protected і internal →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

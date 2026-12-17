@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 4: typealias: імена для типів</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 4 з 13 · ~7 хв</p>
+  <h1>typealias: імена для типів</h1>
+  <p class="subtitle">Коротка назва для довгого типу — і чому вона не створює нового типу.</p>
+</header>
+
+<h2>1. Псевдонім типу</h2>
+<p><a href="../../../glossary/index.html#typealias"><code>typealias</code></a> дає існуючому типу додаткове ім’я. Це корисно, коли тип довгий, вкладений або функціональний:</p>
+<pre><code>typealias Grid = List&lt;List&lt;Int&gt;&gt;
+typealias MoveMap = Map&lt;String, List&lt;Position&gt;&gt;
+
+fun sumGrid(g: Grid): Int = g.sumOf { row -&gt; row.sum() }
+
+val grid: Grid = listOf(listOf(1, 2), listOf(3, 4))
+sumGrid(grid)                 // 10</code></pre>
+<p>Усюди, де написано <code>Grid</code>, компілятор бачить <code>List&lt;List&lt;Int&gt;&gt;</code>. Псевдоніми оголошують на верхньому рівні файла.</p>
+<h2>2. Для функціональних типів і generics</h2>
+<p>Особливо добре читаються псевдоніми <a href="../../../glossary/index.html#function-type">функціональних типів</a>. Псевдонім може мати власні параметри типу:</p>
+<pre><code>typealias Handler&lt;T&gt; = (T) -&gt; Unit
+typealias Predicate&lt;T&gt; = (T) -&gt; Boolean
+
+fun &lt;T&gt; List&lt;T&gt;.countIf(p: Predicate&lt;T&gt;): Int {
+    var n = 0
+    for (x in this) if (p(x)) n++
+    return n
+}
+
+listOf(1, 2, 3, 4).countIf { it % 2 == 0 }   // 2</code></pre>
+<p>Порівняйте <code>p: Predicate&lt;T&gt;</code> із <code>p: (T) -&gt; Boolean</code>: сенс той самий, але друге доведеться розшифровувати кожного разу. У проєктах псевдоніми часто беруть для колбеків: <code>typealias Dispatch = (GameIntent) -&gt; Unit</code>.</p>
+<div class="quiz" data-answer="ні|Ні">
+  <div class="q">Чи створює <code>typealias</code> новий тип, несумісний з оригіналом? (так/ні)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>3. Пастка: це не новий тип</h2>
+<p>Псевдонім — лише друге ім’я. Компілятор <strong>не відрізняє</strong> його від оригіналу, тому «захисту від плутанини» він не дає:</p>
+<pre><code>typealias UserId = Int
+typealias OrderId = Int
+
+fun loadUser(id: UserId): String = "user#$id"
+
+val order: OrderId = 7
+loadUser(order)         // компілюється: UserId, OrderId і Int — один тип</code></pre>
+<div class="warn">Якщо потрібні <strong>справді різні</strong> типи (щоб не переплутати ідентифікатори), створіть клас, наприклад <code>data class UserId(val value: Int)</code>. <code>typealias</code> — для читабельності, а не для безпеки.</div>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Коли доречний <code>typealias</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Щоб скоротити довгий або функціональний тип і поліпшити читабельність</button>
+    <button class="quiz-option" data-choice="B">Щоб компілятор відрізняв <code>UserId</code> від <code>OrderId</code></button>
+    <button class="quiz-option" data-choice="C">Щоб створити новий клас</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: псевдонім покращує читабельність, але нового типу не створює." data-wrong="Ні: псевдонім не створює ні нового класу, ні нового типу — компілятор бачить оригінал."></p>
+</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Оголосіть <code>typealias Board = List&lt;List&lt;Char&gt;&gt;</code> і напишіть <code>fun countOf(b: Board, c: Char): Int</code>. Додайте <code>typealias OnClick = (row: Int, col: Int) -&gt; Unit</code> і функцію, що приймає <code>OnClick</code>. Перевірте, що <code>UserId</code>/<code>OrderId</code> з прикладу можна підставити одне замість одного.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l04-typealias">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>data class Position(val row: Int, val col: Int)
+
+// Псевдонім довгого типу
+typealias Grid = List&lt;List&lt;Int&gt;&gt;
+typealias MoveMap = Map&lt;String, List&lt;Position&gt;&gt;
+
+// Псевдонім функціонального типу (може бути generic)
+typealias Handler&lt;T&gt; = (T) -&gt; Unit
+typealias Predicate&lt;T&gt; = (T) -&gt; Boolean
+
+fun &lt;T&gt; List&lt;T&gt;.countIf(p: Predicate&lt;T&gt;): Int {
+    var n = 0
+    for (x in this) if (p(x)) n++
+    return n
+}
+
+fun &lt;T&gt; onEach(items: List&lt;T&gt;, handler: Handler&lt;T&gt;) {
+    for (x in items) handler(x)
+}
+
+fun sumGrid(g: Grid): Int = g.sumOf { row -&gt; row.sum() }
+
+// Пастка: псевдонім — це те саме, що оригінал
+typealias UserId = Int
+typealias OrderId = Int
+
+fun loadUser(id: UserId): String = "user#$id"
+
+fun main() {
+    val grid: Grid = listOf(listOf(1, 2), listOf(3, 4))
+    println(sumGrid(grid))                          // 10
+
+    val moves: MoveMap = mapOf("X" to listOf(Position(0, 0)), "O" to listOf(Position(1, 1)))
+    println(moves["O"])                             // [Position(row=1, col=1)]
+
+    println(listOf(1, 2, 3, 4).countIf { it % 2 == 0 })   // 2
+
+    onEach(listOf("a", "b")) { println("елемент $it") }    // елемент a / елемент b
+
+    val order: OrderId = 7
+    println(loadUser(order))                        // user#7 — компілятор не помітив підміни
+    val plain: Int = order
+    println(plain == order)                         // true: UserId, OrderId, Int — один і той самий тип
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-generics-typealias.html">«Generics, variance, typealias — шпаргалка»</a> (уроки 1–4).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0003-variance.html">← Попередній урок</a> · <a href="0005-inline.html">Наступний урок: inline, noinline, crossinline →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

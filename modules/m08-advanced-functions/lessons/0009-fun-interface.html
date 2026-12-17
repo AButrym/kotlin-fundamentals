@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 9: fun interface і SAM-конверсія</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 9 з 11 · ~9 хв</p>
+  <h1>fun interface і SAM-конверсія</h1>
+  <p class="subtitle">Інтерфейс з одним методом, який можна створювати лямбдою.</p>
+</header>
+
+<h2>1. Інтерфейс із єдиним методом</h2>
+<p>Багато <a href="../../../glossary/index.html#interface">інтерфейсів</a> описують одну дію: «перевірити», «порівняти», «вибрати хід». Створювати для такого інтерфейсу <a href="../../../glossary/index.html#object-expression">object-вираз</a> щоразу довго, а <a href="../../../glossary/index.html#function-type">функціональний тип</a> <code>(String) -&gt; Boolean</code> не має імені й документації. Компроміс — <a href="../../../glossary/index.html#functional-interface">функціональний інтерфейс</a>: слово <code>fun</code> перед <code>interface</code>.</p>
+<pre><code>fun interface Validator {
+    fun isValid(text: String): Boolean
+}</code></pre>
+<p>Умова одна: <strong>рівно один абстрактний метод</strong>. Додаткових методів із тілом (за замовчуванням) може бути скільки завгодно.</p>
+<h2>2. SAM-конверсія: лямбда замість об’єкта</h2>
+<p>SAM — Single Abstract Method. Для <code>fun interface</code> лямбду можна <strong>перетворити на об’єкт інтерфейсу</strong> — з іменем інтерфейсу перед фігурними дужками, або просто в аргументі:</p>
+<pre><code>fun check(v: Validator, text: String) = if (v.isValid(text)) "ок" else "помилка"
+
+val notBlank = Validator { it.isNotBlank() }       // лямбда -&gt; Validator
+check(notBlank, "abc")                              // ок
+check({ it.startsWith("A") }, "Anna")               // ок — лямбда прямо в аргументі</code></pre>
+<p>Тіло лямбди — реалізація єдиного методу, а <code>it</code> — його єдиний параметр. Якщо параметрів кілька, їх записують як у звичайній лямбді: <code>Controller { board, me -&gt; … }</code>.</p>
+<div class="quiz" data-answer="fun">
+  <div class="q">Яке слово ставлять перед <code>interface</code>, щоб його можна було створювати лямбдою? (одне слово)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>3. Звичайний interface так не вміє</h2>
+<p>Без слова <code>fun</code> лямбду замість об’єкта підставити не вийде — потрібен <a href="../../m07-advanced-classes/lessons/0008-object.html">object-вираз</a>:</p>
+<pre><code>interface Plain {
+    fun isValid(text: String): Boolean
+}
+
+val plain = object : Plain {
+    override fun isValid(text: String) = text.isNotEmpty()
+}</code></pre>
+<h2>4. Відомі приклади</h2>
+<p>У Java-бібліотеках повно таких інтерфейсів, і Kotlin трактує їх так само:</p>
+<pre><code>val job = Runnable { println("виконано") }
+job.run()
+
+val byLength = Comparator&lt;String&gt; { a, b -&gt; a.length - b.length }
+listOf("ccc", "a", "bb").sortedWith(byLength)     // [a, bb, ccc]</code></pre>
+<p><code>Comparator&lt;String&gt;</code> — інтерфейс із параметром типу; читайте «компаратор рядків» (докладніше — в модулі про <a href="../../../glossary/index.html#generics">generics</a>).</p>
+<h2>5. Що обрати: fun interface чи функціональний тип</h2>
+<table>
+  <tr><th></th><th>Функціональний тип <code>(A) -&gt; B</code></th><th><code>fun interface</code></th></tr>
+  <tr><td>Ім’я і документація</td><td>ні</td><td>так, це повноцінний тип</td></tr>
+  <tr><td>Реалізація класом зі станом</td><td>незручно</td><td>зручно: <code>class X : Validator</code></td></tr>
+  <tr><td>Додаткові методи за замовчуванням</td><td>ні</td><td>так</td></tr>
+  <tr><td>Розрізнення перевантажень</td><td>складно</td><td>можна <code>check(Validator)</code> і <code>check(Other)</code></td></tr>
+  <tr><td>Простота</td><td>максимальна</td><td>трохи більше коду</td></tr>
+</table>
+<p>Практичне правило: для короткого внутрішнього колбека беріть функціональний тип; для публічної концепції предметної області (стратегія, обробник, перевірка), яка має ім’я, — <code>fun interface</code>. Саме тому <code>Controller</code> у проєкті «Хрестики-нулики» з <a href="../../m07-advanced-classes/lessons/0013-tic-tac-toe.html">модуля 7</a> (один метод <code>chooseMove</code>) — ідеальний кандидат: у наступних уроках боти стануть лямбдами.</p>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Що обов’язкове для <code>fun interface</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Рівно один абстрактний метод</button>
+    <button class="quiz-option" data-choice="B">Хоча б одна властивість</button>
+    <button class="quiz-option" data-choice="C">Жодних методів із тілом</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: один абстрактний метод. Методи з тілом дозволені." data-wrong="Ні: обмеження лише на кількість абстрактних методів — рівно один."></p>
+</div>
+
+<h2>6. Практика</h2>
+
+<div class="callout">Оголосіть <code>fun interface Formatter { fun format(value: Int): String }</code> і три реалізації: лямбдою (<code>"#$value"</code>), класом <code>PadFormatter(width)</code> та object-виразом. Напишіть <code>fun show(values: List&lt;Int&gt;, f: Formatter)</code>. Порівняйте з версією, де параметр — тип <code>(Int) -&gt; String</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l09-fun-interface">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>fun interface Validator {
+    fun isValid(text: String): Boolean
+}
+
+interface Plain {                                          // звичайний інтерфейс з одним методом
+    fun isValid(text: String): Boolean
+}
+
+fun check(v: Validator, text: String): String = if (v.isValid(text)) "ок" else "помилка"
+
+class LengthValidator(private val min: Int) : Validator {  // fun interface можна реалізувати й класом
+    override fun isValid(text: String): Boolean = text.length &gt;= min
+}
+
+fun main() {
+    // SAM-конверсія: лямбда -&gt; Validator
+    val notBlank = Validator { it.isNotBlank() }
+    println(check(notBlank, "abc"))                         // ок
+    println(check(notBlank, "   "))                         // помилка
+
+    println(check({ it.startsWith("A") }, "Anna"))          // ок (лямбда одразу в параметр)
+    println(check(LengthValidator(5), "abc"))               // помилка
+
+    // для звичайного interface лямбда не підходить: потрібен object-вираз
+    val plain = object : Plain {
+        override fun isValid(text: String): Boolean = text.isNotEmpty()
+    }
+    println(plain.isValid("x"))                             // true
+
+    // знайомі fun interface з Java/стандартної бібліотеки
+    val job = Runnable { println("виконано") }
+    job.run()                                               // виконано
+
+    val byLength = Comparator&lt;String&gt; { a, b -&gt; a.length - b.length }
+    println(listOf("ccc", "a", "bb").sortedWith(byLength))  // [a, bb, ccc]
+
+    // порівняйте з функціональним типом
+    val asLambda: (String) -&gt; Boolean = { it.isNotBlank() }
+    println(asLambda("x"))                                  // true
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-infix-operatory-fun-interface.html">«infix, оператори, fun interface — шпаргалка»</a> (уроки 6–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0008-operatory-2.html">← Попередній урок</a> · <a href="0010-zamykannya-lokalni-funktsii.html">Наступний урок: Замикання і локальні функції →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

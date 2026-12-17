@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 9: Result: помилка як значення</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 9 з 13 · ~10 хв</p>
+  <h1>Result: помилка як значення</h1>
+  <p class="subtitle"><code>runCatching</code>, <code>getOrElse</code>, <code>fold</code> і власний <code>sealed</code>-тип результату.</p>
+</header>
+
+<h2>1. Проблема винятків</h2>
+<p><code>try</code>/<code>catch</code> «ламає» лінійний хід коду, а в сигнатурі функції не видно, що вона може впасти. Альтернатива — зробити помилку <strong>частиною результату</strong>. У стандартній бібліотеці для цього є клас <a href="../../../glossary/index.html#result"><code>Result&lt;T&gt;</code></a>: він або містить значення, або виняток.</p>
+<pre><code>fun parseAge(s: String): Result&lt;Int&gt; = runCatching {
+    val n = s.toInt()
+    require(n in 0..150) { "вік поза межами: $n" }
+    n
+}
+
+val ok = parseAge("30")
+val bad = parseAge("abc")</code></pre>
+<p><code>runCatching { … }</code> виконує блок і перехоплює будь-який виняток (<code>Throwable</code>), загортаючи результат у <code>Result</code>. Працювати з ним можна так:</p>
+<table>
+  <tr><th>Запис</th><th>Результат для <code>ok</code> / <code>bad</code></th></tr>
+  <tr><td><code>isSuccess</code> / <code>isFailure</code></td><td><code>true</code> / <code>false</code></td></tr>
+  <tr><td><code>getOrNull()</code></td><td><code>30</code> / <code>null</code></td></tr>
+  <tr><td><code>getOrElse { -1 }</code></td><td><code>30</code> / <code>-1</code></td></tr>
+  <tr><td><code>exceptionOrNull()</code></td><td><code>null</code> / виняток</td></tr>
+  <tr><td><code>map { it + 1 }</code></td><td><code>Result(31)</code> / те саме <code>Result</code> з помилкою</td></tr>
+  <tr><td><code>recover { 0 }</code></td><td><code>Result(30)</code> / <code>Result(0)</code></td></tr>
+  <tr><td><code>fold(onSuccess, onFailure)</code></td><td>підставляє відповідну лямбду</td></tr>
+</table>
+<pre><code>bad.fold(
+    onSuccess = { "вік $it" },
+    onFailure = { "помилка: ${it.message}" },
+)       // помилка: For input string: "abc"</code></pre>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Що поверне <code>Result.failure(Exception()).getOrElse { -1 }</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>-1</code></button>
+    <button class="quiz-option" data-choice="B">Кине виняток</button>
+    <button class="quiz-option" data-choice="C"><code>null</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: для невдалого результату getOrElse обчислює запасне значення." data-wrong="Ні: getOrElse саме й призначений для невдачі — він повертає значення з лямбди."></p>
+</div>
+<h2>2. Свій тип результату на sealed</h2>
+<p>Стандартний <code>Result</code> зберігає <strong>виняток</strong>. Для помилок предметної області (порожнє ім’я, зайнята клітинка) зручніше мати власний тип із <strong>іменованими варіантами помилок</strong>. Це чудове місце для <a href="../../../glossary/index.html#sealed"><code>sealed</code></a>-ієрархії та generics з variance (урок 3):</p>
+<pre><code>sealed interface Outcome&lt;out T, out E&gt; {
+    data class Ok&lt;out T&gt;(val value: T) : Outcome&lt;T, Nothing&gt;
+    data class Err&lt;out E&gt;(val error: E) : Outcome&lt;Nothing, E&gt;
+}
+
+sealed interface LoginError {
+    data object EmptyName : LoginError
+    data class TooShort(val min: Int) : LoginError
+}
+
+fun validateName(name: String): Outcome&lt;String, LoginError&gt; = when {
+    name.isBlank() -&gt; Outcome.Err(LoginError.EmptyName)
+    name.length &lt; 3 -&gt; Outcome.Err(LoginError.TooShort(3))
+    else -&gt; Outcome.Ok(name.trim())
+}</code></pre>
+<p>Чому <code>out</code>? <code>Ok&lt;T&gt;</code> — це <code>Outcome&lt;T, Nothing&gt;</code>, а <code>Err&lt;E&gt;</code> — <code>Outcome&lt;Nothing, E&gt;</code>. Завдяки коваріантності й тому, що <code>Nothing</code> — підтип усіх типів, обидва вони є й <code>Outcome&lt;T, E&gt;</code>. Використання — вичерпний <code>when</code> без <code>else</code> (<a href="../../../glossary/index.html#exhaustive-when">exhaustive when</a>):</p>
+<pre><code>when (val r = validateName("Іо")) {
+    is Outcome.Ok -&gt; println("привіт, ${r.value}")
+    is Outcome.Err -&gt; when (val e = r.error) {
+        LoginError.EmptyName -&gt; println("ім’я порожнє")
+        is LoginError.TooShort -&gt; println("ім’я коротше за ${e.min}")
+    }
+}</code></pre>
+<div class="callout">Власний тип названо <code>Outcome</code>, а не <code>Result</code>, навмисно: ім’я <code>Result</code> уже зайняте стандартною бібліотекою, і два однойменні типи плутають. Додайте до нього <code>map</code>, <code>fold</code> — і отримаєте власний мінімальний аналог <code>Result</code> зі своїми варіантами помилок. Саме так ми скористаємося ним у підсумковому проєкті.</div>
+<div class="quiz" data-answer="runCatching">
+  <div class="q">Яка функція <code>Result</code> виконує блок коду і перехоплює виняток? (назва)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>3. Практика</h2>
+
+<div class="callout">Напишіть <code>fun safeDivide(a: Int, b: Int): Result&lt;Int&gt;</code> через <code>runCatching</code> і виведіть результат через <code>fold</code>. Створіть <code>sealed interface ParseError</code> (<code>Empty</code>, <code>NotNumber(val text: String)</code>) і <code>fun parse(s: String): Outcome&lt;Int, ParseError&gt;</code>. Додайте до <code>Outcome</code> extension <code>fun &lt;T, E, R&gt; Outcome&lt;T, E&gt;.map(f: (T) -&gt; R): Outcome&lt;R, E&gt;</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l09-result">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>// ---------- Стандартний kotlin.Result ----------
+fun parseAge(s: String): Result&lt;Int&gt; = runCatching {
+    val n = s.toInt()
+    require(n in 0..150) { "вік поза межами: $n" }
+    n
+}
+
+// ---------- Власний sealed-тип для помилок предметної області ----------
+sealed interface Outcome&lt;out T, out E&gt; {
+    data class Ok&lt;out T&gt;(val value: T) : Outcome&lt;T, Nothing&gt;
+    data class Err&lt;out E&gt;(val error: E) : Outcome&lt;Nothing, E&gt;
+}
+
+fun &lt;T, E, R&gt; Outcome&lt;T, E&gt;.map(f: (T) -&gt; R): Outcome&lt;R, E&gt; = when (this) {
+    is Outcome.Ok -&gt; Outcome.Ok(f(value))
+    is Outcome.Err -&gt; this
+}
+
+sealed interface LoginError {
+    data object EmptyName : LoginError
+    data class TooShort(val min: Int) : LoginError
+}
+
+fun validateName(name: String): Outcome&lt;String, LoginError&gt; = when {
+    name.isBlank() -&gt; Outcome.Err(LoginError.EmptyName)
+    name.length &lt; 3 -&gt; Outcome.Err(LoginError.TooShort(3))
+    else -&gt; Outcome.Ok(name.trim())
+}
+
+fun main() {
+    val ok = parseAge("30")
+    val bad = parseAge("abc")
+    println(ok.isSuccess)                                     // true
+    println(ok.getOrNull())                                   // 30
+    println(bad.getOrNull())                                  // null
+    println(bad.getOrElse { -1 })                             // -1
+    println(bad.exceptionOrNull()?.let { it::class.simpleName })     // NumberFormatException
+    println(parseAge("200").exceptionOrNull()?.message)       // вік поза межами: 200
+
+    println(ok.map { it + 1 }.getOrNull())                    // 31
+    println(bad.fold(onSuccess = { "вік $it" }, onFailure = { "помилка: ${it.message}" }))
+    println(bad.recover { 0 }.getOrNull())                    // 0
+
+    // власний Outcome: помилка — значення відомого типу
+    for (name in listOf("Оля", "  ", "Іо")) {
+        val text = when (val r = validateName(name).map { it.uppercase() }) {
+            is Outcome.Ok -&gt; "привіт, ${r.value}"
+            is Outcome.Err -&gt; when (val e = r.error) {
+                LoginError.EmptyName -&gt; "ім’я порожнє"
+                is LoginError.TooShort -&gt; "ім’я коротше за ${e.min}"
+            }
+        }
+        println(text)
+    }
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-inline-vyniatky-result.html">«inline, reified, винятки, Result — шпаргалка»</a> (уроки 5–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0008-require-vlasni-vyniatky.html">← Попередній урок</a> · <a href="0010-lateinit.html">Наступний урок: lateinit →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

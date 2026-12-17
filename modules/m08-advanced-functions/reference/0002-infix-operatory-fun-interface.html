@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Довідка: infix, оператори, fun interface — шпаргалка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="../lessons/index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Довідка</p>
+  <h1>infix, оператори, fun interface — шпаргалка</h1>
+  <p class="subtitle">Для уроків 6–9: infix, перевантаження операторів, функціональні інтерфейси.</p>
+</header>
+
+<h2>1. infix</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>infix fun Int.at(col: Int) = Position(this, col)</code></td><td>метод/extension + рівно один параметр без default і vararg</td></tr>
+  <tr><td><code>1 at 2</code></td><td>те саме, що <code>1.at(2)</code></td></tr>
+  <tr><td>стандартні</td><td><code>to</code>, <code>until</code>, <code>downTo</code>, <code>step</code>, <code>and</code>, <code>or</code>, <code>xor</code>, <code>shl</code>, <code>shr</code></td></tr>
+  <tr><td>пріоритет</td><td>нижчий за арифметику, вищий за <code>==</code>, <code>&lt;</code>, <code>in</code>, <code>&amp;&amp;</code></td></tr>
+</table>
+
+<h2>2. Оператори</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>%</code></td><td><code>plus</code> <code>minus</code> <code>times</code> <code>div</code> <code>rem</code></td></tr>
+  <tr><td><code>-a</code>, <code>!a</code></td><td><code>unaryMinus()</code>, <code>not()</code></td></tr>
+  <tr><td><code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td><td><code>compareTo</code></td></tr>
+  <tr><td><code>a += b</code></td><td><code>plusAssign</code> (на місці) або <code>a = a + b</code> (для <code>var</code>)</td></tr>
+  <tr><td><code>x[i]</code> / <code>x[i] = v</code></td><td><code>get</code> / <code>set</code> (можливо кілька індексів)</td></tr>
+  <tr><td><code>x in y</code></td><td><code>y.contains(x)</code></td></tr>
+  <tr><td><code>for (c in y)</code></td><td><code>y.iterator()</code></td></tr>
+  <tr><td><code>f(args)</code></td><td><code>f.invoke(args)</code></td></tr>
+  <tr><td><code>val (a, b) = x</code></td><td><code>component1()</code>, <code>component2()</code></td></tr>
+  <tr><td><code>operator fun Int.times(v: Vec)</code></td><td>extension-оператор: <code>2 * v</code></td></tr>
+  <tr><td>не можна</td><td>нові символи; <code>&amp;&amp;</code>, <code>||</code>, <code>===</code>, <code>=</code>; змінити пріоритет</td></tr>
+</table>
+
+<h2>3. fun interface</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>fun interface Validator { fun isValid(s: String): Boolean }</code></td><td>рівно один абстрактний метод</td></tr>
+  <tr><td><code>Validator { it.isNotBlank() }</code></td><td>SAM-конверсія: лямбда → об’єкт</td></tr>
+  <tr><td><code>check({ it.isEmpty() }, "x")</code></td><td>лямбда прямо в аргументі</td></tr>
+  <tr><td>звичайний <code>interface</code></td><td>лямбда не підходить — <code>object : I { … }</code></td></tr>
+  <tr><td><code>Runnable { … }</code>, <code>Comparator&lt;String&gt; { a, b -&gt; … }</code></td><td>Java-інтерфейси з одним методом</td></tr>
+  <tr><td><code>(A) -&gt; B</code> чи <code>fun interface</code></td><td>тип — для коротких колбеків; <code>fun interface</code> — для іменованих концепцій</td></tr>
+</table>
+
+
+</div>
+</body>
+</html>

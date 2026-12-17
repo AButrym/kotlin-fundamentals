@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Довідка: Вкладені класи, видимість, equals/Comparable, проєкт — шпаргалка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="../lessons/index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Довідка</p>
+  <h1>Вкладені класи, видимість, equals/Comparable, проєкт — шпаргалка</h1>
+  <p class="subtitle">Для уроків 10–13: вкладені класи, видимість, порівняння об’єктів і підсумковий проєкт.</p>
+</header>
+
+<h2>1. Вкладені класи</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>class A { class B }</code></td><td>вкладений: не бачить екземпляр <code>A</code>; <code>A.B()</code></td></tr>
+  <tr><td><code>class A { inner class B }</code></td><td>inner: прив’язаний до екземпляра; <code>a.B()</code>; <code>this@A</code></td></tr>
+  <tr><td><code>private class Snapshot</code></td><td>приховано від зовнішнього світу</td></tr>
+  <tr><td><code>sealed interface R { data class Ok(…) : R }</code></td><td>підтипи як іменний простір: <code>R.Ok</code></td></tr>
+  <tr><td><code>fun f() { class Local }</code></td><td>локальний клас — лише в тілі функції</td></tr>
+</table>
+
+<h2>2. Видимість</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>public</code></td><td>усі (за замовчуванням)</td></tr>
+  <tr><td><code>private</code></td><td>клас або файл (на верхньому рівні)</td></tr>
+  <tr><td><code>protected</code></td><td>клас і нащадки</td></tr>
+  <tr><td><code>internal</code></td><td>увесь модуль</td></tr>
+  <tr><td><code>var x … private set</code></td><td>читати можна ширше, ніж змінювати</td></tr>
+  <tr><td><code>class A private constructor()</code></td><td>приховати конструктор</td></tr>
+</table>
+
+<h2>3. equals, hashCode, Comparable, Any</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>equals(other: Any?)</code> за замовчуванням</td><td>порівнює посилання (<code>===</code>)</td></tr>
+  <tr><td><code>a == b</code> ⇒ <code>a.hashCode() == b.hashCode()</code></td><td>контракт; <code>Set</code>/<code>Map</code> шукають спершу за hashCode</td></tr>
+  <tr><td><code>data class</code></td><td><code>equals</code>/<code>hashCode</code>/<code>toString</code> за властивостями конструктора</td></tr>
+  <tr><td><code>class V : Comparable&lt;V&gt; { override fun compareTo(o: V): Int }</code></td><td>порядок: <code>&lt;</code>, <code>sorted()</code>, <code>max()</code></td></tr>
+  <tr><td><code>Any</code> / <code>Any?</code></td><td>корінь ненульових типів / усіх типів</td></tr>
+  <tr><td><code>Unit</code> / <code>Nothing</code></td><td>«нічого корисного» / «ніколи не завершується»</td></tr>
+</table>
+
+<h2>4. Проєкт «Хрестики-нулики»</h2>
+
+<table>
+  <tr><th>Частина</th><th>Прийом</th></tr>
+  <tr><td><code>Cell</code>, <code>Player</code>, <code>Winner</code>, <code>GameStatus</code></td><td><code>sealed interface</code> + <code>data object</code></td></tr>
+  <tr><td><code>CrossNought</code></td><td>інтерфейс: <code>update</code>, <code>status</code>, <code>isFinished</code> за замовчуванням, <code>companion</code></td></tr>
+  <tr><td><code>ClassicEngine</code></td><td>реалізація рушія; стан незмінний — <code>update</code> повертає новий <code>GameState</code></td></tr>
+  <tr><td><code>Controller</code></td><td>інтерфейс-стратегія; люди й боти — його реалізації</td></tr>
+  <tr><td><code>LoggingController</code></td><td>декоратор: <code>Controller by inner</code></td></tr>
+  <tr><td><code>GameLog</code>, <code>ConsoleRenderer</code></td><td><code>object</code></td></tr>
+</table>
+
+<h2>5. Що навмисно відкладено</h2>
+
+<table>
+  <tr><th>Тема</th><th>Де</th></tr>
+  <tr><td>extension-функції (<code>Player.next</code>), scope-функції, оператори</td><td><a href="../../../glossary/index.html#extension-function">модуль 8</a></td></tr>
+  <tr><td>generics, typealias, винятки, <code>Result</code>, <code>lateinit</code>, делегування властивостей</td><td>модуль 9</td></tr>
+</table>
+
+
+</div>
+</body>
+</html>

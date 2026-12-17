@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 1: Generics: параметри типу</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 1 з 13 · ~9 хв</p>
+  <h1>Generics: параметри типу</h1>
+  <p class="subtitle">Один клас чи функція — для багатьох типів, і компілятор усе ще пам’ятає, який саме.</p>
+</header>
+
+<h2>1. Знайомі «кутові дужки»</h2>
+<p>Ви давно пишете <code>List&lt;Int&gt;</code>, <code>Map&lt;String, Int&gt;</code>, <code>Comparator&lt;String&gt;</code>. Те, що в кутових дужках, — <strong>аргумент типу</strong>; сам <code>List</code> оголошений як клас із <strong>параметром типу</strong>: <code>List&lt;E&gt;</code>. Це <a href="../../../glossary/index.html#generics">generics</a> (узагальнені типи): один код працює з різними типами, але не втрачає інформацію про них.</p>
+<h2>2. Generic-клас</h2>
+<p>Параметр типу оголошують у кутових дужках після імені класу. Усередині класу <code>T</code> можна вживати як звичайний тип:</p>
+<pre><code>class Box&lt;T&gt;(val value: T) {
+    fun describe(): String = "Box($value)"
+}
+
+val a = Box(42)              // T виведено: Int
+val b = Box("привіт")        // T = String
+val c = Box&lt;Double&gt;(2.5)     // T задано явно
+
+b.value.length               // 6 — компілятор знає, що там String</code></pre>
+<p>Щоб побачити, навіщо це потрібно, порівняйте з «універсальним» варіантом через <code>Any</code>:</p>
+<pre><code>class AnyBox(val value: Any)
+
+val any = AnyBox("привіт")
+// any.value.length                  // помилка: у Any немає length
+(any.value as String).length         // потрібне приведення — і ризик помилки</code></pre>
+<p>З <code>Any</code> ми втрачаємо тип і змушені приводити його вручну. Generic його зберігає. Так само працює власний стек:</p>
+<pre><code>class Stack&lt;T&gt; {
+    private val items = mutableListOf&lt;T&gt;()
+    fun push(item: T) { items.add(item) }
+    fun pop(): T? = items.removeLastOrNull()
+    val size: Int get() = items.size
+}
+
+val stack = Stack&lt;Int&gt;()
+stack.push(1)
+// stack.push("рядок")               // помилка: очікується Int</code></pre>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Що дає <code>Box&lt;T&gt;</code> порівняно з <code>AnyBox(val value: Any)</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Компілятор знає тип значення, тому приведення не потрібні</button>
+    <button class="quiz-option" data-choice="B"><code>Box</code> працює швидше за <code>AnyBox</code></button>
+    <button class="quiz-option" data-choice="C">У <code>Box</code> можна зберігати лише числа</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: Box&lt;String&gt; знає, що всередині String, а помилки типів виявляються під час компіляції." data-wrong="Ні: різниця не у швидкості й не в обмеженні на числа — Box&lt;T&gt; зберігає інформацію про тип."></p>
+</div>
+<h2>3. Generic-функції</h2>
+<p>Параметр типу функції оголошують <strong>перед її іменем</strong>. Для extension-функцій (<a href="../../m08-advanced-functions/lessons/0001-extension-funktsii.html">модуль 8</a>) <code>&lt;T&gt;</code> стоїть перед типом-отримувачем:</p>
+<pre><code>fun &lt;A, B&gt; pairOf(a: A, b: B): Pair&lt;A, B&gt; = Pair(a, b)
+
+fun &lt;T&gt; List&lt;T&gt;.secondOrNull(): T? = if (size &gt;= 2) this[1] else null
+
+pairOf("x", 1)                         // (x, 1)
+listOf("a", "b", "c").secondOrNull()   // b
+listOf(1.5).secondOrNull()             // null</code></pre>
+<p>Тип у виклику майже завжди виводиться автоматично. Вказувати його явно (<code>secondOrNull&lt;String&gt;()</code>) доводиться рідко — наприклад, коли аргументів, з яких його можна вивести, немає (<code>emptyList&lt;Int&gt;()</code>).</p>
+<div class="quiz" data-answer="перед|Перед|before">
+  <div class="q">Куди в оголошенні generic-функції ставлять <code>&lt;T&gt;</code>: перед чи після її імені? (одне слово)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<div class="callout"><strong>Підсумок попередніх модулів.</strong> Скрізь, де в модулях 6–8 ми писали «читайте <code>List&lt;Int&gt;</code> як список цілих» чи <code>Comparator&lt;String&gt;</code> як «компаратор рядків», насправді діяли саме generics. Тепер ви можете писати такі типи самі.</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Напишіть <code>class Pair2&lt;A, B&gt;(val first: A, val second: B)</code> з методом <code>swap(): Pair2&lt;B, A&gt;</code>. Додайте generic-функцію <code>fun &lt;T&gt; List&lt;T&gt;.penultimate(): T?</code> (передостанній елемент) і перевірте її для <code>List&lt;String&gt;</code> і <code>List&lt;Int&gt;</code>. Спробуйте створити <code>Stack&lt;Int&gt;</code> і покласти в нього рядок — прочитайте повідомлення про помилку.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l01-generics-basics">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>// Generic-клас: T — параметр типу, який підставляють при використанні
+class Box&lt;T&gt;(val value: T) {
+    fun describe(): String = "Box($value)"
+}
+
+class Stack&lt;T&gt; {
+    private val items = mutableListOf&lt;T&gt;()
+
+    fun push(item: T) {
+        items.add(item)
+    }
+
+    fun pop(): T? = items.removeLastOrNull()
+
+    val size: Int get() = items.size
+}
+
+// Generic-функції: &lt;T&gt; ставлять перед іменем
+fun &lt;A, B&gt; pairOf(a: A, b: B): Pair&lt;A, B&gt; = Pair(a, b)
+
+fun &lt;T&gt; List&lt;T&gt;.secondOrNull(): T? = if (size &gt;= 2) this[1] else null
+
+// Порівняйте: версія з Any втрачає тип
+class AnyBox(val value: Any)
+
+fun main() {
+    val a = Box(42)                       // T виведено: Int
+    val b = Box("привіт")                 // T = String
+    val c = Box&lt;Double&gt;(2.5)              // T вказано явно
+    println(a.describe())                 // Box(42)
+    println(b.value.length)               // 6 — компілятор знає, що це String
+    println(c.value + 1)                  // 3.5
+
+    val any = AnyBox("привіт")
+    // println(any.value.length)          // помилка: Any не має length
+    println((any.value as String).length) // потрібне приведення типу
+
+    val stack = Stack&lt;Int&gt;()
+    stack.push(1)
+    stack.push(2)
+    println(stack.pop())                  // 2
+    println(stack.size)                   // 1
+    // stack.push("рядок")                // помилка: очікується Int
+
+    println(pairOf("x", 1))               // (x, 1)
+    println(listOf("a", "b", "c").secondOrNull())   // b
+    println(listOf(1.5).secondOrNull())             // null
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-generics-typealias.html">«Generics, variance, typealias — шпаргалка»</a> (уроки 1–4).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="index.html">← До змісту модуля</a> · <a href="0002-obmezhennya-typu.html">Наступний урок: Обмеження параметра типу →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

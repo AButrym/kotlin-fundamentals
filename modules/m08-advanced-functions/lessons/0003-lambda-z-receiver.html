@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 3: Лямбди з receiver і міні-DSL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 3 з 11 · ~9 хв</p>
+  <h1>Лямбди з receiver і міні-DSL</h1>
+  <p class="subtitle">Тип <code>T.() -&gt; Unit</code>: лямбда, у якій <code>this</code> — це заданий об’єкт.</p>
+</header>
+
+<h2>1. Функціональний тип з receiver</h2>
+<p>У <a href="../../m04-functions/lessons/0005-funktsionalni-typy-lambda.html">уроці про лямбди</a> ви бачили <a href="../../../glossary/index.html#function-type">функціональні типи</a> на кшталт <code>(Int, Int) -&gt; Int</code>. Перед списком параметрів можна додати <strong>тип-отримувач</strong>: <code>Int.(Int) -&gt; Int</code>. Така лямбда виконується «на» об’єкті, і всередині <code>this</code> — це він:</p>
+<pre><code>val plain: (Int, Int) -&gt; Int = { a, b -&gt; a + b }
+val withReceiver: Int.(Int) -&gt; Int = { other -&gt; this + other }
+
+plain(3, 4)              // 7
+withReceiver(3, 4)       // 7  — як функція, receiver першим
+3.withReceiver(4)        // 7  — як метод Int</code></pre>
+<p>Це <a href="../../../glossary/index.html#receiver-lambda">лямбда з receiver</a>. Вона схожа на extension-функцію, тільки без імені.</p>
+<h2>2. Навіщо: код «у контексті» об’єкта</h2>
+<p>Передайте таку лямбду в функцію — і всередині неї можна викликати члени об’єкта без <code>імені.</code>:</p>
+<pre><code>fun buildGreeting(block: StringBuilder.() -&gt; Unit): String {
+    val sb = StringBuilder()
+    sb.block()                 // виконати block «на» sb
+    return sb.toString()
+}
+
+val text = buildGreeting {
+    append("Привіт, ")         // this.append(...) — this це StringBuilder
+    append("світе")
+    append('!')
+}
+// text == "Привіт, світе!"</code></pre>
+<p>Стандартна бібліотека має готову <code>buildString { … }</code> — вона працює саме так. Ви викликаєте функцію з <a href="../../../glossary/index.html#trailing-lambda">trailing-лямбдою</a>, а сама лямбда має receiver.</p>
+<div class="quiz" data-answer="StringBuilder|stringbuilder">
+  <div class="q">У лямбді типу <code>StringBuilder.() -&gt; Unit</code> чим є <code>this</code>? (одне слово)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>3. Міні-DSL</h2>
+<p>Ця можливість дозволяє описувати структури майже декларативно. Невеликий приклад — меню:</p>
+<pre><code>class Menu {
+    val items = mutableListOf&lt;String&gt;()
+    fun item(title: String) { items.add(title) }
+}
+
+fun menu(init: Menu.() -&gt; Unit): Menu {
+    val m = Menu()
+    m.init()
+    return m
+}
+
+val m = menu {
+    item("Нова гра")
+    item("Налаштування")
+    item("Вихід")
+}
+// m.items == [Нова гра, Налаштування, Вихід]</code></pre>
+<div class="callout">Ніякої магії: <code>menu</code> створює об’єкт <code>Menu</code> і викликає лямбду «на ньому». Саме так побудовані DSL у Gradle (<code>dependencies { … }</code>) та Jetpack Compose. У наступних уроках ви побачите, що <code>apply</code>, <code>with</code> і <code>run</code> — теж звичайні функції з такими лямбдами.</div>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Чим відрізняється тіло лямбди <code>(Menu) -&gt; Unit</code> від <code>Menu.() -&gt; Unit</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">У першій до меню звертаються через <code>it</code>, у другій — через <code>this</code> (або без префікса)</button>
+    <button class="quiz-option" data-choice="B">Різниці немає</button>
+    <button class="quiz-option" data-choice="C">Друга не може викликати методи <code>Menu</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: з receiver об’єкт доступний як this, тому item(&quot;…&quot;) пишуть без імені." data-wrong="Ні: різниця є — спосіб доступу до об’єкта. У другій this — це Menu."></p>
+</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Напишіть <code>fun html(init: StringBuilder.() -&gt; Unit): String</code>, що обгортає результат у <code>&lt;p&gt;…&lt;/p&gt;</code>. Додайте клас <code>Shopping</code> з методом <code>add(name: String, qty: Int)</code> і функцію <code>shopping(init: Shopping.() -&gt; Unit)</code>, щоб працював запис <code>shopping { add("хліб", 2) }</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l03-lambda-with-receiver">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>// Звичайний функціональний тип і тип із receiver
+val plain: (Int, Int) -&gt; Int = { a, b -&gt; a + b }
+val withReceiver: Int.(Int) -&gt; Int = { other -&gt; this + other }   // this — Int, на якому викликали
+
+fun buildGreeting(block: StringBuilder.() -&gt; Unit): String {
+    val sb = StringBuilder()
+    sb.block()                                             // викликаємо лямбду «на» sb
+    return sb.toString()
+}
+
+// Міні-DSL: меню
+class Menu {
+    val items = mutableListOf&lt;String&gt;()
+    fun item(title: String) {
+        items.add(title)
+    }
+}
+
+fun menu(init: Menu.() -&gt; Unit): Menu {
+    val m = Menu()
+    m.init()
+    return m
+}
+
+fun main() {
+    println(plain(3, 4))                                   // 7
+    println(withReceiver(3, 4))                            // 7 — можна як функцію
+    println(3.withReceiver(4))                             // 7 — і як метод Int
+
+    val text = buildGreeting {
+        append("Привіт, ")                                 // this.append(...) — this це StringBuilder
+        append("світе")
+        append('!')
+    }
+    println(text)                                          // Привіт, світе!
+
+    val standard = buildString {                           // те саме з бібліотеки
+        append("Kotlin")
+        append(" ")
+        append(2)
+    }
+    println(standard)                                      // Kotlin 2
+
+    val m = menu {
+        item("Нова гра")
+        item("Налаштування")
+        item("Вихід")
+    }
+    println(m.items)                                       // [Нова гра, Налаштування, Вихід]
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-extension-scope-funktsii.html">«Extension, receiver, scope-функції — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0002-extension-pravyla.html">← Попередній урок</a> · <a href="0004-let-run-also.html">Наступний урок: Scope-функції: let, run, also →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 5: Scope-функції: apply, with і вибір потрібної</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 5 з 11 · ~9 хв</p>
+  <h1>Scope-функції: apply, with і вибір потрібної</h1>
+  <p class="subtitle">Налаштування об’єкта, <code>takeIf</code>, підсумкова таблиця і типові пастки.</p>
+</header>
+
+<h2>1. apply: налаштувати й повернути об’єкт</h2>
+<p><code>apply</code> дає <code>this</code> і повертає <strong>сам об’єкт</strong>. Це зручний «будівельник»: створили, налаштували, отримали об’єкт у змінну одним виразом:</p>
+<pre><code>class Person(var name: String = "", var age: Int = 0)
+
+val p = Person().apply {
+    name = "Оля"        // this.name
+    age = 17            // this.age
+}</code></pre>
+<p>Без <code>apply</code> довелось би писати <code>p.name = …</code>, <code>p.age = …</code> окремими рядками. Ви вже бачили такий запис у <code>menu { … }</code> і <code>buildString { … }</code> — <code>apply</code> працює за тим самим принципом (<a href="0003-lambda-z-receiver.html">лямбда з receiver</a>).</p>
+<div class="quiz" data-answer="apply">
+  <div class="q">Яка scope-функція підходить для налаштування властивостей нового об’єкта з поверненням цього об’єкта? (одне слово)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>2. with: «зроби кілька речей з цим об’єктом»</h2>
+<p><code>with</code> — не extension: об’єкт передають як аргумент. Всередині — <code>this</code>, результат — значення лямбди:</p>
+<pre><code>val line = with(p) { "$name — $age" }       // Оля — 17</code></pre>
+<p><code>with</code> читається природно, коли ви вже маєте об’єкт і хочете обчислити щось на основі багатьох його членів.</p>
+<h2>3. Таблиця вибору</h2>
+<table>
+  <tr><th>Задача</th><th>Функція</th></tr>
+  <tr><td>перевірити nullable і обчислити нове значення</td><td><code>x?.let { … }</code></td></tr>
+  <tr><td>побічна дія в ланцюжку (лог, перевірка) — об’єкт не змінюється</td><td><code>also { … }</code></td></tr>
+  <tr><td>налаштувати новий об’єкт і повернути його</td><td><code>apply { … }</code></td></tr>
+  <tr><td>обчислити щось на основі членів готового об’єкта</td><td><code>run { … }</code> або <code>with(x) { … }</code></td></tr>
+  <tr><td>блок-вираз із локальними змінними без об’єкта</td><td><code>run { … }</code></td></tr>
+</table>
+<p>Правило-пам’ятка: **<code>it</code> + результат лямбди** — <code>let</code>; **<code>it</code> + сам об’єкт** — <code>also</code>; **<code>this</code> + сам об’єкт** — <code>apply</code>; **<code>this</code> + результат** — <code>run</code>/<code>with</code>.</p>
+<h2>4. takeIf і takeUnless</h2>
+<p>Це не scope-функції, але вони з тієї ж родини. <code>takeIf</code> повертає об’єкт, якщо умова виконана, інакше <code>null</code>; <code>takeUnless</code> — навпаки. Звідси гарний запис «значення або запасне»:</p>
+<pre><code>val adult = p.takeIf { it.age &gt;= 18 }                    // null (Оля має 17)
+val minor = p.takeUnless { it.age &gt;= 18 }                // Person
+
+val shown = "  ".takeIf { it.isNotBlank() } ?: "(порожньо)"   // (порожньо)</code></pre>
+<div class="quiz" data-answer="null">
+  <div class="q">Що поверне <code>takeIf</code>, якщо умова не виконана?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>5. Пастки</h2>
+<ul>
+  <li><strong>Вкладені блоки.</strong> У вкладеному <code>apply</code> слово <code>this</code> — це <strong>внутрішній</strong> об’єкт. До зовнішнього можна дістатись через мітку: <code>apply outer@{ … this@outer … }</code>.</li>
+  <li><strong>Не зловживайте.</strong> Два-три рівні вкладення — і читач губиться в тому, що є <code>this</code>, а що <code>it</code>. Якщо блок довгий або складний — запишіть звичайним кодом.</li>
+  <li><strong>Не міняйте функцію заради розмаїття.</strong> Одна й та сама задача може бути вирішена кількома, оберіть ту, яка читається найпростіше.</li>
+</ul>
+<pre><code>val outer = Person("Зовнішній").apply outer@{
+    Person("Внутрішній").apply {
+        println(name)                // Внутрішній
+        println(this@outer.name)     // Зовнішній
+    }
+}</code></pre>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Об’єкт потрібно створити, налаштувати і повернути як результат. Яка функція підходить найкраще?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>let</code></button>
+    <button class="quiz-option" data-choice="B"><code>apply</code></button>
+    <button class="quiz-option" data-choice="C"><code>also</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: apply дає this для налаштування і повертає сам об’єкт." data-wrong="Ні: let повертає результат лямбди, also не дає this. Для налаштування й повернення об’єкта — apply."></p>
+</div>
+
+<h2>6. Практика</h2>
+
+<div class="callout">Створіть <code>class Config(var host: String = "", var port: Int = 0, var secure: Boolean = false)</code> і налаштуйте його через <code>apply</code>. Через <code>with</code> складіть рядок <code>https://host:port</code>. Через <code>takeIf</code> поверніть <code>null</code>, якщо <code>port</code> не в діапазоні 1..65535. Спробуйте вкласти <code>apply</code> в <code>apply</code> і прочитайте, на що вказує <code>this</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l05-apply-with-takeif">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>class Person(var name: String = "", var age: Int = 0) {
+    override fun toString(): String = "$name ($age)"
+}
+
+fun main() {
+    // apply: this = об’єкт, результат = ТОЙ САМИЙ об’єкт — налаштування
+    val p = Person().apply {
+        name = "Оля"
+        age = 17
+    }
+    println(p)                                             // Оля (17)
+
+    // with: не extension, об’єкт — аргумент; результат = результат лямбди
+    val line = with(p) { "$name — $age" }
+    println(line)                                          // Оля — 17
+
+    // takeIf / takeUnless: об’єкт або null
+    val adult = p.takeIf { it.age &gt;= 18 }
+    println(adult)                                         // null
+    val minor = p.takeUnless { it.age &gt;= 18 }
+    println(minor)                                         // Оля (17)
+
+    // типове застосування: перевірка + підстановка
+    val shown = "  ".takeIf { it.isNotBlank() } ?: "(порожньо)"
+    println(shown)                                         // (порожньо)
+
+    // пастка: вкладені apply — що таке this?
+    val outer = Person("Зовнішній").apply outer@{
+        Person("Внутрішній").apply {
+            println(name)                                  // Внутрішній — найближчий this
+            println(this@outer.name)                       // Зовнішній — через мітку
+        }
+        println(name)                                      // Зовнішній
+    }
+    println(outer)                                         // Зовнішній (0)
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-extension-scope-funktsii.html">«Extension, receiver, scope-функції — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0004-let-run-also.html">← Попередній урок</a> · <a href="0006-infix.html">Наступний урок: infix-функції →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

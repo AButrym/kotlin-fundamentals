@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Довідка: enum, sealed, object, companion — шпаргалка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="../lessons/index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Довідка</p>
+  <h1>enum, sealed, object, companion — шпаргалка</h1>
+  <p class="subtitle">Для уроків 6–9: enum, sealed-ієрархії, object і деталі companion.</p>
+</header>
+
+<h2>1. enum class</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>enum class Turn { CROSS_TURN, NOUGHT_TURN }</code></td><td>фіксований набір значень-одинаків</td></tr>
+  <tr><td><code>Turn.entries</code></td><td>список усіх значень</td></tr>
+  <tr><td><code>.name</code> / <code>.ordinal</code></td><td>ім’я і порядковий номер (з 0)</td></tr>
+  <tr><td><code>Turn.valueOf("X")</code></td><td>значення за ім’ям</td></tr>
+  <tr><td><code>enum class Level(val label: String) { EASY("…"); fun f() }</code></td><td>поля й методи; <code>;</code> після значень</td></tr>
+  <tr><td><code>when</code> над enum</td><td>вичерпний — без <code>else</code>, нове значення ламає компіляцію</td></tr>
+</table>
+
+<h2>2. sealed</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>sealed interface Cell</code> / <code>sealed class</code></td><td>замкнений набір підтипів; нащадків відомо компілятору</td></tr>
+  <tr><td><code>data object Cross : Cell, Player</code></td><td>об’єкт-варіант; кілька ролей через кілька інтерфейсів</td></tr>
+  <tr><td><code>data class Place(val pos: Position) : Move</code></td><td>варіант із даними</td></tr>
+  <tr><td><code>when (s) { is Place -&gt; … ; Resign -&gt; … }</code></td><td>вичерпний <code>when</code> без <code>else</code> + smart cast</td></tr>
+  <tr><td><code>sealed</code> чи <code>enum</code></td><td>однакові значення без даних — <code>enum</code>; різні за формою чи ролями — <code>sealed</code></td></tr>
+</table>
+
+<h2>3. object</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>object GameLog { … }</code></td><td>рівно один екземпляр, створюється ліниво</td></tr>
+  <tr><td><code>GameLog.add("…")</code></td><td>звернення за іменем, без дужок</td></tr>
+  <tr><td><code>object FirstFree : Strategy { … }</code></td><td>об’єкт реалізує інтерфейс</td></tr>
+  <tr><td><code>data object Unset</code></td><td>гарний <code>toString</code></td></tr>
+  <tr><td><code>val s = object : Strategy { … }</code></td><td>об’єкт-вираз; може захоплювати змінні</td></tr>
+</table>
+
+<h2>4. companion object</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>companion object { const val X = 1 }</code></td><td>члени, що належать класу</td></tr>
+  <tr><td><code>companion object Factory { … }</code></td><td>іменований; <code>A.Factory.f()</code> = <code>A.f()</code></td></tr>
+  <tr><td><code>class A private constructor(…)</code></td><td>об’єкти створюються лише фабриками з companion</td></tr>
+  <tr><td><code>companion object : Describer { … }</code></td><td>companion реалізує інтерфейс; <code>show(A)</code> передає companion</td></tr>
+  <tr><td><code>interface I { companion object { … } }</code></td><td>companion є й в інтерфейсів</td></tr>
+  <tr><td><code>const val</code> / <code>val</code></td><td>константа компіляції (примітиви, рядки) / будь-яка властивість</td></tr>
+</table>
+
+
+</div>
+</body>
+</html>

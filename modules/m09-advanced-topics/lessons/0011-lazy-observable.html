@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 11: Делегування властивостей: lazy, observable, vetoable</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 11 з 13 · ~9 хв</p>
+  <h1>Делегування властивостей: lazy, observable, vetoable</h1>
+  <p class="subtitle"><code>by</code> біля властивості: значення обчислюється пізніше чи реагує на зміни.</p>
+</header>
+
+<h2>1. by lazy: обчислити при першому зверненні</h2>
+<p>У <a href="../../m07-advanced-classes/lessons/0005-kompozytsiya-delegation.html">модулі 7</a> ви бачили <code>by</code> для <strong>класів</strong>: <code>class A : Interface by delegate</code>. Існує й <code>by</code> для <strong>властивостей</strong>: читання/запис властивості передається об’єкту-делегату (<a href="../../../glossary/index.html#property-delegation">делегування властивостей</a>). Найвідоміший делегат — <code>lazy</code>:</p>
+<pre><code>class Report {
+    val data: List&lt;Int&gt; by lazy {
+        println("рахуємо дані…")
+        listOf(1, 2, 3)
+    }
+}
+
+val report = Report()
+println("Report створено")
+println(report.data)       // рахуємо дані… [1, 2, 3]
+println(report.data)       // [1, 2, 3] — вдруге блок не виконується</code></pre>
+<p>Лямбда виконується <strong>один раз</strong> — при першому читанні, а результат запам’ятовується. Властивість лише <code>val</code>. Типове застосування — дорогі обчислення, залежності, які потрібні не завжди. <code>lazy</code> за замовчуванням потокобезпечна (режим <code>SYNCHRONIZED</code>); для однопотокового коду є <code>lazy(LazyThreadSafetyMode.NONE)</code>.</p>
+<p>Працює й для <strong>локальних</strong> змінних: <code>val local by lazy { … }</code>. На відміну від <code>lateinit</code>, значення задає сама лямбда, і воно гарантовано з’являється.</p>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Скільки разів виконається лямбда в <code>val data by lazy { … }</code> при багаторазовому читанні?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Щоразу при читанні</button>
+    <button class="quiz-option" data-choice="B">Один раз — при першому читанні</button>
+    <button class="quiz-option" data-choice="C">Один раз — при створенні об’єкта</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: результат обчислюється при першому зверненні й кешується." data-wrong="Ні: lazy — це «обчислити пізніше й лише один раз»; не при створенні й не щоразу."></p>
+</div>
+<h2>2. Delegates.observable</h2>
+<p>Стандартна бібліотека має готові делегати для <code>var</code>. <code>observable</code> викликає лямбду <strong>після</strong> кожної зміни:</p>
+<pre><code>import kotlin.properties.Delegates
+
+class Profile {
+    var name: String by Delegates.observable("—") { property, old, new -&gt;
+        println("${property.name}: $old -&gt; $new")
+    }
+}
+
+val p = Profile()
+p.name = "Оля"       // name: — -&gt; Оля
+p.name = "Олена"     // name: Оля -&gt; Олена</code></pre>
+<h2>3. Delegates.vetoable</h2>
+<p><code>vetoable</code> викликається <strong>до</strong> зміни й може її відхилити, повернувши <code>false</code>:</p>
+<pre><code>var age: Int by Delegates.vetoable(0) { _, _, new -&gt; new &gt;= 0 }
+
+age = 20
+age = -5       // відхилено: залишається 20</code></pre>
+<table>
+  <tr><th>Делегат</th><th>Для</th><th>Коли виконується</th></tr>
+  <tr><td><code>lazy { … }</code></td><td><code>val</code></td><td>один раз при першому читанні</td></tr>
+  <tr><td><code>Delegates.observable(init) { p, old, new -&gt; … }</code></td><td><code>var</code></td><td>після кожної зміни</td></tr>
+  <tr><td><code>Delegates.vetoable(init) { p, old, new -&gt; Boolean }</code></td><td><code>var</code></td><td>перед зміною; <code>false</code> — відхилити</td></tr>
+</table>
+<div class="quiz" data-answer="vetoable|Delegates.vetoable">
+  <div class="q">Який делегат дозволяє відхилити нове значення властивості? (назва)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Створіть клас <code>Config</code> із властивістю <code>val settings by lazy { … }</code> і виведіть повідомлення, коли вона обчислюється. Додайте <code>var volume: Int by Delegates.vetoable(50) { _, _, v -&gt; v in 0..100 }</code> і перевірте значення <code>150</code>. Додайте <code>observable</code>-властивість <code>theme</code>, що друкує зміни.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l11-lazy-observable">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>import kotlin.properties.Delegates
+
+class Report {
+    val data: List&lt;Int&gt; by lazy {                 // обчислюється при першому зверненні
+        println("рахуємо дані…")
+        listOf(1, 2, 3)
+    }
+}
+
+class Profile {
+    var name: String by Delegates.observable("—") { property, old, new -&gt;
+        println("${property.name}: $old -&gt; $new")
+    }
+
+    var age: Int by Delegates.vetoable(0) { _, _, new -&gt; new &gt;= 0 }   // false — відхилити
+}
+
+fun main() {
+    val report = Report()
+    println("Report створено")
+    println(report.data)                          // рахуємо дані… / [1, 2, 3]
+    println(report.data)                          // [1, 2, 3] — вдруге не рахується
+
+    val p = Profile()
+    p.name = "Оля"                                // name: — -&gt; Оля
+    p.name = "Олена"                              // name: Оля -&gt; Олена
+
+    p.age = 20
+    p.age = -5                                    // відхилено
+    println(p.age)                                // 20
+
+    // локальна lazy
+    val local by lazy { println("локальна lazy"); 99 }
+    println("перед")
+    println(local)                                // локальна lazy / 99
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-lateinit-delehaty-proiekt.html">«lateinit, делегати властивостей, проєкт MVI — шпаргалка»</a> (уроки 10–13).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0010-lateinit.html">← Попередній урок</a> · <a href="0012-vlasnyi-delehat.html">Наступний урок: Власний делегат властивості →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

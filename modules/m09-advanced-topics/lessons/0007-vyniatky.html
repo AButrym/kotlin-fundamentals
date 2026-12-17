@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 7: Винятки: try, catch, finally</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 7 з 13 · ~9 хв</p>
+  <h1>Винятки: try, catch, finally</h1>
+  <p class="subtitle">Як програма реагує на помилки під час виконання і як їх перехоплювати.</p>
+</header>
+
+<h2>1. Що таке виняток</h2>
+<p>Ви вже бачили, як програма «падає»: <code>NumberFormatException</code> на <code>"abc".toInt()</code>, ділення на нуль, <code>IndexOutOfBoundsException</code>. Це <a href="../../../glossary/index.html#exception">винятки</a> — об’єкти, які сигналізують про помилку під час виконання. Невловлений виняток зупиняє програму; перехопити його можна блоком <code>try</code>/<code>catch</code>:</p>
+<pre><code>fun parse(s: String): Int =
+    try {
+        s.toInt()
+    } catch (e: NumberFormatException) {
+        -1
+    }
+
+parse("42")      // 42
+parse("4x2")     // -1</code></pre>
+<p><code>try</code> у Kotlin — <strong>вираз</strong>: його значення — результат останнього виразу в тілі <code>try</code> або в <code>catch</code>, що спрацював. Тому його зручно присвоювати змінній чи повертати.</p>
+<h2>2. catch і finally</h2>
+<p>Блоків <code>catch</code> може бути кілька — виконується <strong>перший підхожий</strong>. Блок <code>finally</code> виконується завжди (і при успіху, і при винятку), зазвичай для «прибирання»:</p>
+<pre><code>fun safeDivide(a: Int, b: Int): Int? =
+    try {
+        a / b
+    } catch (e: ArithmeticException) {
+        println("помилка: ${e.message}")
+        null
+    } finally {
+        println("divide завершено")
+    }
+
+safeDivide(10, 2)   // divide завершено, результат 5
+safeDivide(1, 0)    // помилка: / by zero, divide завершено, результат null</code></pre>
+<div class="quiz" data-correct="C">
+  <p class="quiz-q">Коли виконується блок <code>finally</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Лише якщо виняток не виник</button>
+    <button class="quiz-option" data-choice="B">Лише якщо виняток виник</button>
+    <button class="quiz-option" data-choice="C">Завжди</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: finally виконується в обох випадках." data-wrong="Ні: finally виконується завжди — і після успішного завершення, і після винятку."></p>
+</div>
+<h2>3. Ієрархія винятків</h2>
+<p>Винятки — це класи з ієрархією (<a href="../../../glossary/index.html#inheritance">успадкування</a>). Ловлячи предка, ловите й усіх нащадків:</p>
+<pre><code>Throwable
+ ├─ Error                          // серйозні збої JVM (StackOverflowError…)
+ └─ Exception
+     └─ RuntimeException
+         ├─ IllegalArgumentException
+         │    └─ NumberFormatException
+         ├─ IllegalStateException
+         ├─ ArithmeticException
+         └─ IndexOutOfBoundsException</code></pre>
+<p>Перехоплюйте <strong>якомога конкретніший</strong> тип: <code>catch (e: Exception)</code> ховає й очікувані, й несподівані помилки. У Kotlin немає «перевірюваних» (checked) винятків, як у Java: компілятор не змушує ні оголошувати, ні ловити їх.</p>
+<h2>4. throw і Nothing</h2>
+<p>Виняток створюють і «кидають» словом <code>throw</code>. Це вираз типу <a href="../../../glossary/index.html#any-type"><code>Nothing</code></a>: він ніколи не повертає значення, тому підходить усюди — наприклад, праворуч від <code>?:</code>:</p>
+<pre><code>fun fail(message: String): Nothing = throw IllegalStateException(message)
+
+val n = "12".toIntOrNull() ?: fail("не число")     // 12</code></pre>
+<div class="quiz" data-answer="throw">
+  <div class="q">Яке слово використовують, щоб «кинути» виняток?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Напишіть <code>fun readAge(text: String): Int?</code>, що повертає <code>null</code> при <code>NumberFormatException</code>, і версію через <code>toIntOrNull()</code>. Додайте <code>finally</code> з повідомленням і подивіться, що виконується при помилці й без неї. Розмістіть два <code>catch</code> у «неправильному» порядку (спершу <code>Exception</code>, потім <code>NumberFormatException</code>) і переконайтесь, що другий блок ніколи не виконується: порядок має значення, компілятор його не підкаже.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l07-exceptions">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>fun parse(s: String): Int =
+    try {                                         // try — вираз
+        s.toInt()
+    } catch (e: NumberFormatException) {
+        -1
+    }
+
+fun safeDivide(a: Int, b: Int): Int? =
+    try {
+        a / b
+    } catch (e: ArithmeticException) {
+        println("помилка: ${e.message}")
+        null
+    } finally {
+        println("divide завершено")               // виконується завжди
+    }
+
+fun fail(message: String): Nothing = throw IllegalStateException(message)
+
+fun main() {
+    println(parse("42"))                          // 42
+    println(parse("4x2"))                         // -1
+
+    println(safeDivide(10, 2))                    // divide завершено / 5
+    println(safeDivide(1, 0))                     // помилка: / by zero / divide завершено / null
+
+    try {
+        throw IllegalArgumentException("негативна довжина")
+    } catch (e: IllegalStateException) {
+        println("не сюди")
+    } catch (e: IllegalArgumentException) {       // перший підхожий catch
+        println("ловимо: ${e.message}")           // ловимо: негативна довжина
+    }
+
+    // ієрархія: ловимо за предком
+    try {
+        "abc".toInt()
+    } catch (e: Exception) {                      // NumberFormatException -&gt; IllegalArgumentException -&gt; Exception
+        println(e::class.simpleName)              // NumberFormatException
+    }
+
+    // Nothing: функція, що ніколи не повертає
+    val n = "12".toIntOrNull() ?: fail("не число")
+    println(n)                                    // 12
+    try {
+        val m = "xx".toIntOrNull() ?: fail("не число")
+        println(m)
+    } catch (e: IllegalStateException) {
+        println(e.message)                        // не число
+    }
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-inline-vyniatky-result.html">«inline, reified, винятки, Result — шпаргалка»</a> (уроки 5–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0006-reified-tailrec.html">← Попередній урок</a> · <a href="0008-require-vlasni-vyniatky.html">Наступний урок: require, check, error і власні винятки →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

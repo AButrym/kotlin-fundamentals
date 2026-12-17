@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 11: Модифікатори видимості: protected і internal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 11 з 13 · ~7 хв</p>
+  <h1>Модифікатори видимості: protected і internal</h1>
+  <p class="subtitle">Чотири рівні доступу в Kotlin і правила, за якими ховають зайве.</p>
+</header>
+
+<h2>1. Чотири рівні</h2>
+<p>У <a href="../../m05-classes/lessons/0004-inkapsulyatsiya-vlastyvosti.html">уроці про інкапсуляцію</a> ми користувались <code>public</code> (за замовчуванням) і <code>private</code>. Загалом <a href="../../../glossary/index.html#visibility-modifiers">модифікаторів видимості</a> чотири:</p>
+<table>
+  <tr><th>Модифікатор</th><th>Хто бачить член</th></tr>
+  <tr><td><code>public</code> (за замовчуванням)</td><td>будь-який код</td></tr>
+  <tr><td><code>private</code></td><td>лише клас (чи файл, якщо оголошено на верхньому рівні)</td></tr>
+  <tr><td><code>protected</code></td><td>клас і його <strong>нащадки</strong> (не діє для верхнього рівня)</td></tr>
+  <tr><td><code>internal</code></td><td>увесь <strong>модуль</strong> — набір файлів, що компілюються разом (наприклад, один Gradle-модуль чи проєкт)</td></tr>
+</table>
+<div class="callout">У Playground і в навчальних програмах з одного файла <code>internal</code> працює як <code>public</code>: «модуль» там один. Різницю ви побачите в справжніх проєктах з кількома модулями (зокрема в Android-застосунках).</div>
+<h2>2. protected: тільки для нащадків</h2>
+<p><code>protected</code> — «ховаю від усіх, але нащадкам потрібно». Це проміжний рівень між <code>private</code> (бачить лише клас) і <code>public</code>:</p>
+<pre><code>open class Account(private val owner: String, initial: Int) {
+
+    protected var balance: Int = initial          // клас і нащадки
+        private set                               // змінювати може лише Account
+
+    fun deposit(amount: Int) { balance += amount }
+    fun info() = "$owner: $balance"
+}
+
+class SavingsAccount(owner: String, initial: Int) : Account(owner, initial) {
+    fun addInterest() {
+        deposit(balance / 10)                     // читати protected balance можна
+        // balance += 10                          // помилка: setter private
+    }
+    // fun peek() = owner                         // помилка: owner — private в Account
+}
+
+val acc = SavingsAccount("Оля", 100)
+// println(acc.balance)                           // помилка: ззовні protected недоступний</code></pre>
+<p>Зверніть увагу на <code>private set</code>: читання <code>balance</code> відкрите для нащадків, а запис — лише всередині <code>Account</code>. Так властивість можна «відкрити» частково.</p>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Нащадок <code>SavingsAccount</code> намагається прочитати <code>private val owner</code> базового <code>Account</code>. Результат?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Спрацює: нащадок бачить усе, що є в предка</button>
+    <button class="quiz-option" data-choice="B">Помилка: <code>private</code> не доступний навіть нащадкам</button>
+    <button class="quiz-option" data-choice="C">Спрацює, якщо додати <code>override</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: private бачить лише сам клас; для нащадків існує protected." data-wrong="Ні: нащадок успадковує, але не бачить private-членів предка."></p>
+</div>
+<h2>3. internal і private на верхньому рівні</h2>
+<p>Функції та класи верхнього рівня теж можуть мати видимість:</p>
+<pre><code>private fun helper() = "видно лише в цьому файлі"
+internal fun audit() = "видно в цьому модулі"
+class Settings private constructor() {            // конструктор приховано — створюємо через companion
+    companion object { fun create() = Settings() }
+}</code></pre>
+<p><code>private</code> на верхньому рівні — «лише цей файл»; <code>internal</code> — «увесь модуль, але не зовнішні бібліотеки»: це корисно, коли код розбивають на модулі й ховають внутрішні деталі від споживачів модуля.</p>
+<h2>4. Як вибирати</h2>
+<ul>
+  <li>Починайте з <strong>найвужчого</strong> рівня (<code>private</code>) і розширюйте лише коли справді треба.</li>
+  <li><code>protected</code> — для членів, які мають бачити нащадки (рідко, і лише в <code>open</code>/<code>abstract</code>-класах).</li>
+  <li><code>internal</code> — коли код використовується всередині модуля, але не повинен бути частиною публічного API бібліотеки.</li>
+  <li>Публічними роблять лише те, що становить контракт класу: його «обличчя».</li>
+</ul>
+<div class="quiz" data-answer="protected">
+  <div class="q">Який рівень видимості дозволяє доступ у класі та його нащадках?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Створіть <code>open class Employee(private val name: String, protected val baseSalary: Int)</code> із <code>open fun pay(): Int = baseSalary</code>. Створіть <code>Manager</code>, що перевизначає <code>pay()</code> (оклад + бонус) і читає <code>baseSalary</code>. Спробуйте звернутись до <code>baseSalary</code> ззовні та до <code>name</code> у <code>Manager</code> — що кажуть помилки?</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/iDwo4htGN?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/iDwo4htGN?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-vkladeni-vydymist-equals-proiekt.html">«Вкладені класи, видимість, equals/Comparable, проєкт — шпаргалка»</a> (уроки 10–13).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0010-vkladeni-klasy.html">← Попередній урок</a> · <a href="0012-equals-hashcode-comparable.html">Наступний урок: equals, hashCode, Comparable і тип Any →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

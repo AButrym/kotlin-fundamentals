@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 3: Variance: out і in</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 3 з 13 · ~10 хв</p>
+  <h1>Variance: out і in</h1>
+  <p class="subtitle">Чому <code>List&lt;Dog&gt;</code> можна віддати як <code>List&lt;Animal&gt;</code>, а <code>MutableList&lt;Dog&gt;</code> — ні.</p>
+</header>
+
+<div class="callout">Тема variance найабстрактніша в модулі. Є дуже гарна докладна стаття, яку варто прочитати поруч: <a href="https://typealias.com/start/kotlin-variance/">Kotlin Variance на typealias.com</a>. Цей урок — стислий вступ: два модифікатори, одне правило, три приклади зі стандартної бібліотеки.</div>
+<h2>1. Постановка проблеми</h2>
+<p>Нехай <code>Dog</code> — підтип <code>Animal</code>. Чи є <code>List&lt;Dog&gt;</code> підтипом <code>List&lt;Animal&gt;</code>? Інтуїція каже «так»: список собак — це список тварин. Але для <code>MutableList</code> це було б небезпечно:</p>
+<pre><code>open class Animal(val name: String)
+class Dog(name: String) : Animal(name)
+class Cat(name: String) : Animal(name)
+
+val dogs: MutableList&lt;Dog&gt; = mutableListOf(Dog("Рекс"))
+// val animals: MutableList&lt;Animal&gt; = dogs   // помилка!
+// animals.add(Cat("Мурка"))                 // інакше в список собак потрапила б кішка</code></pre>
+<p>Якщо тип можна <strong>і читати, і записувати</strong>, підміняти його підтипом не можна. Такий параметр називають <strong>інваріантним</strong>: за замовчуванням усі параметри типу — саме такі.</p>
+<h2>2. out: тільки віддаємо (коваріантність)</h2>
+<p>Якщо <code>T</code> лише <strong>повертається</strong> з класу (читається), підміна безпечна. Це оголошують словом <code>out</code>:</p>
+<pre><code>class Source&lt;out T&gt;(private val value: T) {
+    fun get(): T = value
+    // fun set(v: T) { }        // помилка: T з out не може бути параметром
+}
+
+val dogSource: Source&lt;Dog&gt; = Source(Dog("Рекс"))
+val animalSource: Source&lt;Animal&gt; = dogSource    // можна</code></pre>
+<p>Тому <code>List&lt;out E&gt;</code> у стандартній бібліотеці коваріантний: <code>List&lt;Dog&gt;</code> можна присвоїти змінній типу <code>List&lt;Animal&gt;</code>. Читати з нього можна, а додавати — ні.</p>
+<h2>3. in: тільки приймаємо (контраваріантність)</h2>
+<p>Якщо <code>T</code> лише <strong>приймається</strong> (споживається), підміна йде в протилежний бік — слово <code>in</code>:</p>
+<pre><code>class Sink&lt;in T&gt; {
+    fun accept(item: T) { println("отримано: $item") }
+    // fun give(): T = ...      // помилка: T з in не може бути результатом
+}
+
+val animalSink: Sink&lt;Animal&gt; = Sink()
+val dogSink: Sink&lt;Dog&gt; = animalSink     // можна: приймач тварин прийме й собак</code></pre>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Чому <code>Comparable&lt;Animal&gt;</code>-логіка підходить для собак: <code>Comparable&lt;in T&gt;</code> у стандартній бібліотеці — це…</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>in</code>-параметр: споживач значень типу T</button>
+    <button class="quiz-option" data-choice="B"><code>out</code>-параметр: виробник значень типу T</button>
+    <button class="quiz-option" data-choice="C">інваріантний параметр</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: Comparable&lt;in T&gt; лише приймає значення (compareTo(other: T)), тому оголошений як in." data-wrong="Ні: Comparable лише споживає значення (compareTo(other: T)), тому оголошений як in."></p>
+</div>
+<h2>4. Правило-пам’ятка</h2>
+<table>
+  <tr><th>Модифікатор</th><th>Роль T</th><th>Підтип</th><th>Приклад</th></tr>
+  <tr><td>немає (інваріантно)</td><td>і читаємо, і пишемо</td><td>жодного</td><td><code>MutableList&lt;T&gt;</code></td></tr>
+  <tr><td><code>out T</code></td><td>лише віддаємо (producer)</td><td><code>Source&lt;Dog&gt;</code> → <code>Source&lt;Animal&gt;</code></td><td><code>List&lt;out E&gt;</code></td></tr>
+  <tr><td><code>in T</code></td><td>лише приймаємо (consumer)</td><td><code>Sink&lt;Animal&gt;</code> → <code>Sink&lt;Dog&gt;</code></td><td><code>Comparable&lt;in T&gt;</code></td></tr>
+</table>
+<p>Зверніть увагу: не кожен «споживач» оголошений з <code>in</code>. Наприклад, <code>Comparator&lt;T&gt;</code> у стандартній бібліотеці (це Java-інтерфейс) інваріантний, а <code>sortedWith</code> приймає <code>Comparator&lt;in T&gt;</code> — проєкцію на місці використання (див. нижче). Тому компаратор тварин можна передати в <code>sortedWith</code> для списку собак.</p>
+<p>Англійська мнемоніка: <strong>P</strong>roducer <strong>E</strong>xtends (<code>out</code>), <strong>C</strong>onsumer <strong>S</strong>uper (<code>in</code>).</p>
+<h2>5. Проєкція на місці використання</h2>
+<p>Модифікатор можна поставити не на клас, а <strong>на конкретному параметрі функції</strong>. Це називають use-site variance:</p>
+<pre><code>fun copyAll(from: MutableList&lt;out Animal&gt;, to: MutableList&lt;in Animal&gt;) {
+    for (a in from) to.add(a)       // з from тільки читаємо, у to тільки пишемо
+}
+
+copyAll(mutableListOf(Dog("Рекс")), mutableListOf&lt;Animal&gt;(Cat("Мурка")))</code></pre>
+<p>З <code>from</code> ми можемо лише читати (<code>out</code>), у <code>to</code> — лише записувати (<code>in</code>), тож функція безпечна для будь-яких списків тварин. Докладніше про проєкції, <code>Nothing</code> та <code>*</code>-проєкції — у статті за посиланням на початку.</p>
+<div class="quiz" data-answer="out">
+  <div class="q">Який модифікатор позначає тип, що лише віддається назовні (producer)?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>6. Практика</h2>
+
+<div class="callout">Оголосіть <code>class Cage&lt;out T&gt;(private val inhabitant: T) { fun peek(): T = inhabitant }</code> і присвойте <code>Cage&lt;Dog&gt;</code> змінній <code>Cage&lt;Animal&gt;</code>. Оголосіть <code>class Feeder&lt;in T&gt; { fun feed(x: T) }</code> і присвойте <code>Feeder&lt;Animal&gt;</code> змінній <code>Feeder&lt;Cat&gt;</code>. Спробуйте додати до <code>Cage</code> метод <code>fun put(x: T)</code> — прочитайте помилку компілятора.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l03-variance">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>open class Animal(val name: String) {
+    override fun toString(): String = name
+}
+
+class Dog(name: String) : Animal(name)
+class Cat(name: String) : Animal(name)
+
+// out: T лише віддається назовні (producer) -&gt; коваріантність
+class Source&lt;out T&gt;(private val value: T) {
+    fun get(): T = value
+    // fun set(v: T) { }                  // помилка: T не може бути параметром при out
+}
+
+// in: T лише приймається (consumer) -&gt; контраваріантність
+class Sink&lt;in T&gt; {
+    fun accept(item: T) {
+        println("отримано: $item")
+    }
+    // fun give(): T = ...                // помилка: T не може бути результатом при in
+}
+
+// use-site variance: проєкція на місці використання
+fun copyAll(from: MutableList&lt;out Animal&gt;, to: MutableList&lt;in Animal&gt;) {
+    for (a in from) to.add(a)
+}
+
+fun main() {
+    // out
+    val dogs: Source&lt;Dog&gt; = Source(Dog("Рекс"))
+    val animals: Source&lt;Animal&gt; = dogs             // можна: Source&lt;Dog&gt; — підтип Source&lt;Animal&gt;
+    println(animals.get())                         // Рекс
+
+    // in
+    val animalSink: Sink&lt;Animal&gt; = Sink()
+    val dogSink: Sink&lt;Dog&gt; = animalSink            // можна: приймач тварин прийме й собак
+    dogSink.accept(Dog("Бім"))                     // отримано: Бім
+
+    // стандартна бібліотека
+    val listOfDogs: List&lt;Dog&gt; = listOf(Dog("Рекс"), Dog("Бім"))
+    val listOfAnimals: List&lt;Animal&gt; = listOfDogs   // List&lt;out E&gt;: можна
+    println(listOfAnimals.size)                    // 2
+
+    val mutableDogs: MutableList&lt;Dog&gt; = mutableListOf(Dog("Рекс"))
+    // val mutableAnimals: MutableList&lt;Animal&gt; = mutableDogs   // помилка: MutableList інваріантний
+    // інакше можна було б додати Cat у список собак:
+    // mutableAnimals.add(Cat("Мурка"))
+
+    // sortedWith приймає Comparator&lt;in T&gt; (use-site): компаратор тварин сортує й собак
+    val byName: Comparator&lt;Animal&gt; = Comparator { a, b -&gt; a.name.compareTo(b.name) }
+    println(listOfDogs.sortedWith(byName))         // [Бім, Рекс]
+
+    // use-site
+    val target = mutableListOf&lt;Animal&gt;(Cat("Мурка"))
+    copyAll(mutableDogs, target)
+    println(target)                                // [Мурка, Рекс]
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-generics-typealias.html">«Generics, variance, typealias — шпаргалка»</a> (уроки 1–4).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0002-obmezhennya-typu.html">← Попередній урок</a> · <a href="0004-typealias.html">Наступний урок: typealias: імена для типів →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

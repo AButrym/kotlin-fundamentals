@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 10: lateinit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 10 з 13 · ~7 хв</p>
+  <h1>lateinit</h1>
+  <p class="subtitle">Відкладена ініціалізація non-null властивості: коли значення з’явиться «потім», але до використання.</p>
+</header>
+
+<h2>1. Проблема</h2>
+<p>Властивість non-null типу треба ініціалізувати в конструкторі чи на місці. Але іноді значення з’являється <strong>пізніше</strong>: фреймворк створює об’єкт, а потім «вставляє» залежності, або екран отримує <code>View</code> у <code>onCreate</code>. Обхідний шлях — <code>var service: Service? = null</code> — змушує писати <code>?.</code> чи <code>!!</code> усюди.</p>
+<pre><code>class Screen {
+    var service: Service? = null
+
+    fun show() = service?.hello()     // скрізь null-перевірки
+}</code></pre>
+<h2>2. lateinit var</h2>
+<p>Слово <a href="../../../glossary/index.html#lateinit"><code>lateinit</code></a> каже компілятору: «ця властивість не буде <code>null</code>, я задам її до першого читання». Вона має non-null тип, а використовується без <code>?.</code>:</p>
+<pre><code>class Screen {
+    lateinit var service: Service
+
+    fun setup() { service = Service() }
+    fun show(): String = service.hello()
+    fun isReady(): Boolean = ::service.isInitialized
+}</code></pre>
+<p>Якщо прочитати <code>service</code> до ініціалізації, програма впаде з <code>UninitializedPropertyAccessException</code>. Перевірити стан можна через <code>::service.isInitialized</code> — але лише всередині самого класу (або того ж файла).</p>
+<pre><code>val screen = Screen()
+screen.isReady()           // false
+screen.show()              // UninitializedPropertyAccessException:
+                           // lateinit property service has not been initialized
+screen.setup()
+screen.show()              // привіт від сервісу</code></pre>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що станеться, якщо прочитати <code>lateinit</code>-властивість до того, як її задали?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Отримаємо <code>null</code></button>
+    <button class="quiz-option" data-choice="B">Виняток <code>UninitializedPropertyAccessException</code></button>
+    <button class="quiz-option" data-choice="C">Помилка компіляції</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: компілятор довіряє вам, а перевірка відбувається під час виконання." data-wrong="Ні: lateinit не null; помилки компіляції немає, зате під час виконання буде виняток."></p>
+</div>
+<h2>3. Обмеження</h2>
+<ul>
+  <li>Лише <code>var</code> (для <code>val</code> є <code>by lazy</code>, наступний урок).</li>
+  <li>Лише non-null тип — <code>lateinit var s: Service?</code> заборонено.</li>
+  <li>Не для примітивних типів (<code>Int</code>, <code>Boolean</code>) — для них потрібне значення за замовчуванням.</li>
+  <li>Властивість не може мати власний getter/setter.</li>
+</ul>
+<div class="warn"><code>lateinit</code> — це «обіцянка програмісту компілятору», а не безкоштовна безпека. Використовуйте там, де фреймворк гарантує порядок (Android: <code>lateinit var binding</code>, поля, що заповнює DI). Якщо можна передати значення в конструктор — передайте; якщо воно реально може бути відсутнім — нехай це буде <code>T?</code>.</div>
+<div class="quiz" data-answer="ні|Ні">
+  <div class="q">Чи можна оголосити <code>lateinit val</code>? (так/ні)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Створіть клас <code>Game</code> з <code>lateinit var engine: ClassicEngine</code>-подібним полем (наприклад, <code>lateinit var name: String</code>) і метод <code>start()</code>, що її задає. Перевірте <code>isInitialized</code> до і після. Подивіться, що станеться при спробі <code>lateinit var count: Int</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l10-lateinit">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>class Service {
+    fun hello(): String = "привіт від сервісу"
+}
+
+class Screen {
+    lateinit var service: Service                 // буде задано пізніше, але до використання
+    var optional: Service? = null                 // альтернатива: null-перевірки скрізь
+
+    fun setup() {
+        service = Service()
+    }
+
+    fun show(): String = service.hello()
+
+    fun isReady(): Boolean = ::service.isInitialized
+}
+
+// lateinit не підходить для val, для примітивів і для nullable
+// lateinit val x: Service                        // помилка
+// lateinit var n: Int                            // помилка
+// lateinit var s: Service?                       // помилка
+
+fun main() {
+    val screen = Screen()
+    println(screen.isReady())                     // false
+
+    try {
+        screen.show()
+    } catch (e: UninitializedPropertyAccessException) {
+        println(e.message)                        // lateinit property service has not been initialized
+    }
+
+    screen.setup()
+    println(screen.isReady())                     // true
+    println(screen.show())                        // привіт від сервісу
+
+    // порівняйте з nullable
+    println(screen.optional?.hello())             // null
+    screen.optional = Service()
+    println(screen.optional?.hello())             // привіт від сервісу
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-lateinit-delehaty-proiekt.html">«lateinit, делегати властивостей, проєкт MVI — шпаргалка»</a> (уроки 10–13).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0009-result.html">← Попередній урок</a> · <a href="0011-lazy-observable.html">Наступний урок: Делегування властивостей: lazy, observable, vetoable →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

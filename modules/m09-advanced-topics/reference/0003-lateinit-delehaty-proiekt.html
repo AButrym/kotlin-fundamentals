@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Довідка: lateinit, делегати властивостей, проєкт MVI — шпаргалка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="../lessons/index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Довідка</p>
+  <h1>lateinit, делегати властивостей, проєкт MVI — шпаргалка</h1>
+  <p class="subtitle">Для уроків 10–13: lateinit, делегування властивостей, проєкт з ViewModel та Intent/State.</p>
+</header>
+
+<h2>1. lateinit і lazy</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>lateinit var x: T</code></td><td>non-null <code>var</code>, що задають пізніше; не для <code>val</code>, примітивів, nullable</td></tr>
+  <tr><td><code>::x.isInitialized</code></td><td>перевірка ініціалізації (у межах класу/файла)</td></tr>
+  <tr><td><code>UninitializedPropertyAccessException</code></td><td>читання до ініціалізації</td></tr>
+  <tr><td><code>val x by lazy { … }</code></td><td>обчислити один раз при першому читанні; потокобезпечно за замовчуванням</td></tr>
+  <tr><td><code>lazy(LazyThreadSafetyMode.NONE)</code></td><td>без синхронізації (однопотоковий код)</td></tr>
+</table>
+
+<h2>2. Делегати властивостей</h2>
+
+<table>
+  <tr><th>Запис</th><th>Значення</th></tr>
+  <tr><td><code>var x by Delegates.observable(init) { p, old, new -&gt; … }</code></td><td>реакція після зміни</td></tr>
+  <tr><td><code>var x by Delegates.vetoable(init) { p, old, new -&gt; Boolean }</code></td><td>відхилити зміну (<code>false</code>)</td></tr>
+  <tr><td><code>operator fun getValue(thisRef: Any?, p: KProperty&lt;*&gt;): T</code></td><td>читання (для <code>val</code> і <code>var</code>)</td></tr>
+  <tr><td><code>operator fun setValue(thisRef: Any?, p: KProperty&lt;*&gt;, v: T)</code></td><td>запис (для <code>var</code>)</td></tr>
+  <tr><td><code>ReadOnlyProperty&lt;R, T&gt;</code> / <code>ReadWriteProperty&lt;R, T&gt;</code></td><td>готові інтерфейси делегата</td></tr>
+  <tr><td><code>var skin by this::theme</code></td><td>делегування іншій властивості</td></tr>
+  <tr><td>клас <code>A : I by x</code> і властивість <code>p by x</code></td><td>різні механізми: пересилання методів / доступу до однієї властивості</td></tr>
+</table>
+
+<h2>3. Проєкт: MVI для «Хрестиків-нуликів»</h2>
+
+<table>
+  <tr><th>Частина</th><th>Прийом</th></tr>
+  <tr><td><code>GameIntent</code>, <code>MoveError</code></td><td><code>sealed interface</code> + <code>data object</code>/<code>data class</code></td></tr>
+  <tr><td><code>GameUiState</code></td><td><code>data class</code> стану; <code>companion</code> з <code>initial()</code></td></tr>
+  <tr><td><code>Outcome&lt;out T, out E&gt;</code> + <code>fold</code></td><td>generics + variance + <code>inline</code> extension</td></tr>
+  <tr><td><code>Reducer&lt;S, I&gt;</code></td><td>generic <code>fun interface</code>; <code>GameReducer</code> — чиста функція</td></tr>
+  <tr><td><code>typealias Dispatch</code></td><td><code>(GameIntent) -&gt; Unit</code>; <code>vm::dispatch</code></td></tr>
+  <tr><td><code>GameViewModel</code></td><td><code>_state</code>/<code>state</code>; <code>dispatch</code>; <code>by lazy</code> для редюсера</td></tr>
+  <tr><td>Android</td><td><code>ViewModel</code>, <code>MutableStateFlow</code> → <code>StateFlow</code>; файл <code>android/GameViewModel.kt</code></td></tr>
+</table>
+
+
+</div>
+</body>
+</html>

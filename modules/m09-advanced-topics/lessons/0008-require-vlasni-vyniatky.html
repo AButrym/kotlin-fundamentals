@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 8: require, check, error і власні винятки</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 8 з 13 · ~9 хв</p>
+  <h1>require, check, error і власні винятки</h1>
+  <p class="subtitle">Перевірки, які ви вже бачили в модулі «Класи», і власні типи помилок.</p>
+</header>
+
+<h2>1. require і check</h2>
+<p>У класах (<a href="../../m05-classes/lessons/0002-konstruktor-init.html">модуль 5</a>) ми вживали <code>require(…)</code> як «просто перевірку». Тепер ясно, що це функція, яка <strong>кидає виняток</strong>, якщо умова хибна:</p>
+<table>
+  <tr><th>Функція</th><th>Перевіряє</th><th>Кидає</th></tr>
+  <tr><td><code>require(cond) { msg }</code></td><td>аргументи функції/конструктора</td><td><code>IllegalArgumentException</code></td></tr>
+  <tr><td><code>check(cond) { msg }</code></td><td>стан об’єкта</td><td><code>IllegalStateException</code></td></tr>
+  <tr><td><code>requireNotNull(x) { msg }</code></td><td>аргумент ≠ <code>null</code> (повертає значення без <code>null</code>)</td><td><code>IllegalArgumentException</code></td></tr>
+  <tr><td><code>checkNotNull(x) { msg }</code></td><td>стан ≠ <code>null</code></td><td><code>IllegalStateException</code></td></tr>
+  <tr><td><code>error(msg)</code></td><td>—</td><td><code>IllegalStateException</code></td></tr>
+  <tr><td><code>TODO(msg)</code></td><td>«ще не реалізовано»</td><td><code>NotImplementedError</code></td></tr>
+</table>
+<pre><code>class Account(initial: Int) {
+    var balance: Int = initial
+        private set
+
+    fun withdraw(amount: Int) {
+        require(amount &gt; 0) { "сума має бути додатною, а не $amount" }   // перевірка аргументу
+        check(balance &gt;= amount) { "недостатньо коштів: $balance" }      // перевірка стану
+        balance -= amount
+    }
+}</code></pre>
+<p>Лямбда <code>{ … }</code> обчислюється <strong>лише при помилці</strong> — повідомлення будується ліниво. Слово <strong>require</strong> — для того, що передав виклик; <strong>check</strong> — для того, що має бути істинним у самого об’єкта. Знакома <a href="../../../glossary/index.html#smart-cast">smart cast</a>-логіка працює й тут: після <code>requireNotNull(x)</code> змінна <code>x</code> вважається не-null.</p>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Яку функцію обрати, щоб перевірити, що передане в метод число додатне?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>check(n &gt; 0)</code></button>
+    <button class="quiz-option" data-choice="B"><code>require(n &gt; 0)</code></button>
+    <button class="quiz-option" data-choice="C"><code>error(n &gt; 0)</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: require — перевірка аргументів, кидає IllegalArgumentException." data-wrong="Ні: для аргументів використовують require; check призначений для стану об’єкта."></p>
+</div>
+<h2>2. Власні винятки</h2>
+<p>Власний виняток — це клас-нащадок <code>Exception</code> (або <code>RuntimeException</code>). Він може мати додаткові поля — дані про помилку:</p>
+<pre><code>class InsufficientFundsException(val missing: Int) : Exception("Бракує $missing грн")
+
+fun withdraw(balance: Int, amount: Int): Int {
+    if (amount &gt; balance) throw InsufficientFundsException(amount - balance)
+    return balance - amount
+}
+
+try {
+    withdraw(70, 500)
+} catch (e: InsufficientFundsException) {
+    println("${e.message} (${e.missing})")      // Бракує 430 грн (430)
+}</code></pre>
+<h2>3. Виняток чи значення?</h2>
+<p>Виняток — спосіб сказати «щось пішло <strong>не за планом</strong>». Але очікувані ситуації (користувач ввів не число, елемента немає) краще повертати <strong>значенням</strong>: <code>null</code>, <code>toIntOrNull()</code>, <code>firstOrNull()</code> чи <a href="../../../glossary/index.html#result"><code>Result</code></a> (наступний урок). Приблизне правило:</p>
+<ul>
+  <li><strong>помилка програміста</strong> (передали <code>-5</code>, стан зламаний) — <code>require</code>/<code>check</code>/виняток;</li>
+  <li><strong>очікуваний «невдалий» результат</strong> (не знайшли, не розпарсили) — <code>null</code> або <code>Result</code>;</li>
+  <li><strong>не ловіть усе підряд</strong>: <code>catch (e: Exception)</code> ховає справжні баги.</li>
+</ul>
+<div class="quiz" data-answer="IllegalStateException|illegalstateexception">
+  <div class="q">Який тип винятку кидає <code>check(false)</code>?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Напишіть <code>fun parseAge(s: String?): Int</code>: <code>requireNotNull</code> для аргументу, <code>toIntOrNull() ?: error(...)</code>, <code>require(age in 0..150)</code>. Створіть <code>class InvalidMoveException(val row: Int, val col: Int) : Exception(...)</code> і киньте його, якщо координати поза полем 3×3. Перевірте всі гілки в <code>try/catch</code>.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l08-require-custom-exceptions">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>class InsufficientFundsException(val missing: Int) : Exception("Бракує $missing грн")
+
+class Account(initial: Int) {
+    var balance: Int = initial
+        private set
+
+    fun withdraw(amount: Int) {
+        require(amount &gt; 0) { "сума має бути додатною, а не $amount" }     // перевірка аргументу
+        if (amount &gt; balance) throw InsufficientFundsException(amount - balance)
+        balance -= amount
+    }
+
+    fun close() {
+        check(balance == 0) { "рахунок не порожній: $balance" }            // перевірка стану
+    }
+}
+
+fun parseAge(s: String?): Int {
+    val text = requireNotNull(s) { "вік не заданий" }
+    val age = text.toIntOrNull() ?: error("не число: $text")                // error() -&gt; IllegalStateException
+    require(age in 0..150) { "вік поза межами: $age" }
+    return age
+}
+
+fun notReady(): Nothing = TODO("ще не реалізовано")
+
+fun main() {
+    val acc = Account(100)
+    acc.withdraw(30)
+    println(acc.balance)                                      // 70
+
+    try {
+        acc.withdraw(-5)
+    } catch (e: IllegalArgumentException) {
+        println(e.message)                                    // сума має бути додатною, а не -5
+    }
+
+    try {
+        acc.withdraw(500)
+    } catch (e: InsufficientFundsException) {
+        println("${e.message} (${e.missing})")                // Бракує 430 грн (430)
+    }
+
+    try {
+        acc.close()
+    } catch (e: IllegalStateException) {
+        println(e.message)                                    // рахунок не порожній: 70
+    }
+
+    println(parseAge("30"))                                   // 30
+    for (bad in listOf(null, "abc", "200")) {
+        try {
+            parseAge(bad)
+        } catch (e: Exception) {
+            println("${e::class.simpleName}: ${e.message}")
+        }
+    }
+
+    try {
+        notReady()
+    } catch (e: NotImplementedError) {
+        println(e.message)                                    // An operation is not implemented: ще не реалізовано
+    }
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-inline-vyniatky-result.html">«inline, reified, винятки, Result — шпаргалка»</a> (уроки 5–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0007-vyniatky.html">← Попередній урок</a> · <a href="0009-result.html">Наступний урок: Result: помилка як значення →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

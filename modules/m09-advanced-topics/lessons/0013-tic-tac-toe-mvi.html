@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 13: Проєкт: «Хрестики-нулики» → ViewModel та Intent/State</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 13 з 13 · ~10 хв</p>
+  <h1>Проєкт: «Хрестики-нулики» → ViewModel та Intent/State</h1>
+  <p class="subtitle">Підсумок курсу: рушій отримує архітектуру, придатну для перенесення в Android.</p>
+</header>
+
+<h2>1. Що будуємо</h2>
+<p>Рушій із <a href="../../m08-advanced-functions/lessons/0011-tic-tac-toe-refactor.html">модуля 8</a> уже вміє грати. Тепер ми обгортаємо його в схему, яку використовують в Android-застосунках (її називають MVI або «однонапрямлений потік даних»): екран <strong>не змінює стан сам</strong>, а відправляє <strong>намір</strong> (<code>Intent</code>); <code>ViewModel</code> у єдиному місці (<code>dispatch</code>) перетворює стан і намір на новий стан.</p>
+<pre><code>Екран  ──dispatch(GameIntent)──▶  GameViewModel
+  ▲                                    │  reducer.reduce(state, intent)
+  └────────── GameUiState ◀────────────┘</code></pre>
+<table>
+  <tr><th>Елемент</th><th>Що це</th><th>Тема курсу</th></tr>
+  <tr><td><code>GameIntent</code></td><td><code>sealed interface</code> подій екрана</td><td><a href="../../m07-advanced-classes/lessons/0007-sealed.html">sealed (м7)</a></td></tr>
+  <tr><td><code>GameUiState</code></td><td><code>data class</code> стану для відображення</td><td>data class (м5)</td></tr>
+  <tr><td><code>MoveError</code></td><td><code>sealed</code> помилки ходу як значення</td><td>sealed, <code>data object</code></td></tr>
+  <tr><td><code>Outcome&lt;out T, out E&gt;</code></td><td>generic-результат із variance</td><td><a href="0003-variance.html">generics, variance</a>, <a href="0009-result.html">Result</a></td></tr>
+  <tr><td><code>Outcome.fold</code></td><td><code>inline</code> extension із двома лямбдами</td><td><a href="0005-inline.html">inline</a>, <a href="../../m08-advanced-functions/lessons/0001-extension-funktsii.html">extension (м8)</a></td></tr>
+  <tr><td><code>Reducer&lt;S, I&gt;</code></td><td>generic <code>fun interface</code></td><td><a href="../../m08-advanced-functions/lessons/0009-fun-interface.html">fun interface (м8)</a></td></tr>
+  <tr><td><code>typealias Dispatch</code></td><td>ім’я для <code>(GameIntent) -&gt; Unit</code></td><td><a href="0004-typealias.html">typealias</a></td></tr>
+  <tr><td><code>by lazy</code></td><td>ліниве створення редюсера</td><td><a href="0011-lazy-observable.html">lazy</a></td></tr>
+</table>
+<h2>2. Intent, State і помилки</h2>
+<pre><code>sealed interface GameIntent {
+    data class CellClicked(val position: Position) : GameIntent
+    data object Restart : GameIntent
+}
+
+sealed interface MoveError {
+    val message: String
+    data object GameFinished : MoveError { override val message = "Гру завершено" }
+    data object OutOfBoard : MoveError { override val message = "Поза полем" }
+    data object CellOccupied : MoveError { override val message = "Клітинка зайнята" }
+}
+
+data class GameUiState(
+    val board: Board,
+    val current: Player,
+    val status: GameStatus = InProgress,
+    val error: MoveError? = null,
+) {
+    companion object {
+        fun initial() = GameUiState(Board(), Cross)
+    }
+}
+
+typealias Dispatch = (GameIntent) -&gt; Unit</code></pre>
+<p>Усі можливі дії екрана описані в одному <code>sealed</code>-типі, тому <code>when</code> у редюсері <strong>вичерпний</strong>: додали новий <code>Intent</code> — компілятор покаже, де його ще не обробили.</p>
+<h2>3. Outcome і Reducer</h2>
+<pre><code>sealed interface Outcome&lt;out T, out E&gt; {
+    data class Ok&lt;out T&gt;(val value: T) : Outcome&lt;T, Nothing&gt;
+    data class Err&lt;out E&gt;(val error: E) : Outcome&lt;Nothing, E&gt;
+}
+
+inline fun &lt;T, E, R&gt; Outcome&lt;T, E&gt;.fold(onOk: (T) -&gt; R, onErr: (E) -&gt; R): R = when (this) {
+    is Outcome.Ok -&gt; onOk(value)
+    is Outcome.Err -&gt; onErr(error)
+}
+
+fun interface Reducer&lt;S, I&gt; {
+    fun reduce(state: S, intent: I): S
+}
+
+class GameReducer(private val engine: ClassicEngine) : Reducer&lt;GameUiState, GameIntent&gt; {
+
+    override fun reduce(state: GameUiState, intent: GameIntent): GameUiState = when (intent) {
+        is GameIntent.CellClicked -&gt; applyMove(state, intent.position)
+        GameIntent.Restart -&gt; GameUiState.initial()
+    }
+
+    private fun applyMove(state: GameUiState, position: Position): GameUiState =
+        validate(state, position).fold(
+            onOk = { pos -&gt;
+                val board = engine.place(state.board, state.current, pos)
+                GameUiState(board, state.current.next, engine.status(board))
+            },
+            onErr = { state.copy(error = it) },
+        )
+
+    private fun validate(state: GameUiState, p: Position): Outcome&lt;Position, MoveError&gt; = when {
+        state.status != InProgress -&gt; Outcome.Err(MoveError.GameFinished)
+        p !in state.board -&gt; Outcome.Err(MoveError.OutOfBoard)
+        state.board[p] != Empty -&gt; Outcome.Err(MoveError.CellOccupied)
+        else -&gt; Outcome.Ok(p)
+    }
+}</code></pre>
+<p><code>validate</code> повертає <code>Outcome</code> — <strong>помилки ходу це значення</strong>, а не винятки: зайнята клітинка — звичайна ситуація, а не збій програми. Редюсер — це <strong>чиста функція</strong>: однакові стан і намір завжди дають однаковий новий стан, тому її легко тестувати.</p>
+<div class="quiz" data-answer="out">
+  <div class="q">Яким механізмом (<code>out</code>/<code>in</code>) оголошено параметри <code>Outcome&lt;out T, out E&gt;</code>? Введіть модифікатор.</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>4. ViewModel</h2>
+<pre><code>class GameViewModel : ViewModel() {
+    private val reducer: Reducer&lt;GameUiState, GameIntent&gt; by lazy { GameReducer(ClassicEngine()) }
+    private val bot: Controller = firstFreeBot
+
+    private val _state = MutableStateFlow(GameUiState.initial())
+    val state: StateFlow&lt;GameUiState&gt; = _state.asStateFlow()
+
+    fun dispatch(intent: GameIntent) {
+        _state.value = reducer.reduce(_state.value, intent)
+        botReplyIfNeeded()
+    }
+
+    private fun botReplyIfNeeded() {
+        val s = _state.value
+        if (s.status == InProgress &amp;&amp; s.current == Nought) {
+            val move = bot.chooseMove(s.board, s.current)
+            _state.value = reducer.reduce(s, GameIntent.CellClicked(move))
+        }
+    }
+}</code></pre>
+<p>Зверніть увагу на шаблон <code>_state</code> / <code>state</code>: змінюваний <code>MutableStateFlow</code> приватний, а назовні відкрито лише читаний <code>StateFlow</code>. Екран <strong>не може</strong> змінити стан обминаючи <code>dispatch</code>. Контролер-бот — це <a href="../../m08-advanced-functions/lessons/0009-fun-interface.html"><code>fun interface</code> з модуля 8</a>; <code>by lazy</code> створює редюсер лише при першому зверненні, а властивість лишається <code>val</code>.</p>
+<h2>5. Перенесення в Android</h2>
+<p>Код у Playground нижче — <strong>консольна версія</strong>: клас <code>ViewModel</code> та <code>MutableStateFlow</code> там замінені крихітними заглушками (блок <code>STUBS</code> на початку), бо Android-бібліотек у Playground немає. Решта коду <strong>ідентична</strong> Android-версії. Файл <code>android/GameViewModel.kt</code> у репозиторії модуля — це той самий код без заглушок і з реальними імпортами:</p>
+<pre><code>import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow</code></pre>
+<p>Екран на Jetpack Compose читає стан і відправляє наміри (ілюстрація, не в Playground):</p>
+<pre><code>@Composable
+fun GameScreen(vm: GameViewModel = viewModel()) {
+    val state by vm.state.collectAsState()
+    GameContent(state, dispatch = vm::dispatch)       // vm::dispatch має тип Dispatch
+}
+
+@Composable
+fun GameContent(state: GameUiState, dispatch: Dispatch) {
+    // клітинка: onClick = { dispatch(GameIntent.CellClicked(row at col)) }
+    // state.error?.message — показати в Snackbar
+    // кнопка «Знову»: dispatch(GameIntent.Restart)
+}</code></pre>
+<div class="callout"><strong>Про lateinit в Android.</strong> У цьому проєкті він не потрібен — залежності створюються через конструктор чи <code>by lazy</code>. Зустрінете його у «старих» екранах (<code>lateinit var binding</code>) і в полях, що заповнює DI. Корутини (<code>StateFlow</code>, <code>collectAsState</code>) виходять за межі цього курсу — їх ви побачите на Android-занятті.</div>
+<h2>6. Запуск у Playground</h2>
+<p>У консолі «екран» — функція <code>render</code>, а «користувач» — виклики <code>dispatch</code>. Спроби зайнятої й неіснуючої клітинок не змінюють поле, а лише записують <code>error</code>; після завершення гри ходи відхиляються:</p>
+<pre><code>O..            // після ходу X на 1,1 бот поставив O на 0,0
+.X.
+...
+Хід: X
+
+O..            // повторний клік 1,1
+.X.
+...
+Хід: X · помилка: Клітинка зайнята
+…
+Переміг X</code></pre>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Чому стан у <code>GameViewModel</code> зберігається у приватному <code>_state</code>, а назовні віддається <code>state: StateFlow</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Щоб екран міг лише читати стан, а змінювати його — тільки через <code>dispatch</code></button>
+    <button class="quiz-option" data-choice="B">Щоб код працював швидше</button>
+    <button class="quiz-option" data-choice="C">Так вимагає компілятор Kotlin</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: це гарантує єдину точку зміни стану — dispatch(intent)." data-wrong="Ні: це не питання швидкості й не вимога компілятора, а захист від довільної зміни стану ззовні."></p>
+</div>
+<h2>7. Підсумок курсу</h2>
+<p>Цим проєктом ми зібрали майже всі інструменти курсу: класи й інтерфейси (м5, м7), <code>sealed</code> і <code>data object</code> (м7), extension, <code>fun interface</code>, замикання (м8), generics, <code>Outcome</code>, делегування і <code>typealias</code> (м9). На Android-занятті ви побачите цей самий код у реальному проєкті: та ж модель, той самий редюсер, змінюється лише оболонка.</p>
+
+<h2>8. Практика</h2>
+
+<div class="callout">Додайте <code>GameIntent.Undo</code> (повернути останній хід: збережіть історію станів у <code>GameUiState</code>) і обробіть його в <code>GameReducer</code>. Додайте до <code>MoveError</code> новий варіант <code>NotYourTurn</code> і подивіться, де компілятор вимагає оновити <code>when</code>. Замініть <code>bot</code> на параметр конструктора (<code>class GameViewModel(private val bot: Controller)</code>) і поміркуйте, як у Android створювати такий ViewModel (підказка: <code>ViewModelProvider.Factory</code>).</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l13-tictactoe-mvi">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>// ===== Заглушки Android (у проєкті замініть імпортами; див. android/GameViewModel.kt) =====
+// STUBS-BEGIN
+abstract class ViewModel
+
+interface StateFlow&lt;out T&gt; {
+    val value: T
+}
+
+class MutableStateFlow&lt;T&gt;(override var value: T) : StateFlow&lt;T&gt;
+
+fun &lt;T&gt; MutableStateFlow&lt;T&gt;.asStateFlow(): StateFlow&lt;T&gt; = this
+// STUBS-END
+
+// ---------- Модель (з m07–m08, скорочено) ----------
+sealed interface Cell
+sealed interface Player : Cell
+sealed interface GameStatus
+sealed interface Winner : GameStatus, Player
+
+data object Cross : Cell, Player, Winner
+data object Nought : Cell, Player, Winner
+data object Empty : Cell
+data object Draw : GameStatus
+data object InProgress : GameStatus
+
+data class Position(val row: Int, val col: Int)
+infix fun Int.at(col: Int): Position = Position(this, col)
+
+const val DIM = 3
+
+val Player.next: Player
+    get() = when (this) {
+        Cross -&gt; Nought
+        Nought -&gt; Cross
+    }
+
+val Cell.symbol: Char
+    get() = when (this) {
+        Cross -&gt; 'X'
+        Nought -&gt; 'O'
+        Empty -&gt; '.'
+    }
+
+class Board(private val cells: List&lt;Cell&gt; = List(DIM * DIM) { Empty }) {
+    operator fun get(p: Position): Cell = cells[p.row * DIM + p.col]
+    operator fun contains(p: Position): Boolean = p.row in 0 until DIM &amp;&amp; p.col in 0 until DIM
+    operator fun contains(c: Cell): Boolean = c in cells
+
+    fun placed(p: Position, c: Cell): Board =
+        Board(cells.toMutableList().also { it[p.row * DIM + p.col] = c })
+
+    val freePositions: List&lt;Position&gt;
+        get() = (0 until DIM).flatMap { r -&gt; (0 until DIM).map { c -&gt; r at c } }
+            .filter { this[it] == Empty }
+}
+
+class ClassicEngine {
+    private val lines: List&lt;List&lt;Position&gt;&gt; =
+        (0 until DIM).map { r -&gt; (0 until DIM).map { c -&gt; r at c } } +
+        (0 until DIM).map { c -&gt; (0 until DIM).map { r -&gt; r at c } } +
+        listOf((0 until DIM).map { it at it }, (0 until DIM).map { it at (DIM - 1 - it) })
+
+    fun place(board: Board, player: Player, move: Position): Board = board.placed(move, player)
+
+    fun status(board: Board): GameStatus {
+        for (line in lines) {
+            val first = board[line.first()]
+            if (first is Winner &amp;&amp; line.all { board[it] == first }) return first
+        }
+        return if (Empty in board) InProgress else Draw
+    }
+}
+
+fun interface Controller {
+    fun chooseMove(board: Board, me: Player): Position
+}
+
+val firstFreeBot = Controller { board, _ -&gt; board.freePositions.first() }
+
+// ---------- Generic Outcome: успіх або помилка як значення ----------
+sealed interface Outcome&lt;out T, out E&gt; {
+    data class Ok&lt;out T&gt;(val value: T) : Outcome&lt;T, Nothing&gt;
+    data class Err&lt;out E&gt;(val error: E) : Outcome&lt;Nothing, E&gt;
+}
+
+inline fun &lt;T, E, R&gt; Outcome&lt;T, E&gt;.fold(onOk: (T) -&gt; R, onErr: (E) -&gt; R): R = when (this) {
+    is Outcome.Ok -&gt; onOk(value)
+    is Outcome.Err -&gt; onErr(error)
+}
+
+// ---------- MVI: Intent, State, помилки ----------
+sealed interface GameIntent {
+    data class CellClicked(val position: Position) : GameIntent
+    data object Restart : GameIntent
+}
+
+sealed interface MoveError {
+    val message: String
+
+    data object GameFinished : MoveError { override val message = "Гру завершено" }
+    data object OutOfBoard : MoveError { override val message = "Поза полем" }
+    data object CellOccupied : MoveError { override val message = "Клітинка зайнята" }
+}
+
+data class GameUiState(
+    val board: Board,
+    val current: Player,
+    val status: GameStatus = InProgress,
+    val error: MoveError? = null,
+) {
+    companion object {
+        fun initial() = GameUiState(Board(), Cross)
+    }
+}
+
+typealias Dispatch = (GameIntent) -&gt; Unit
+
+// ---------- Reducer: чиста функція «стан + намір -&gt; новий стан» ----------
+fun interface Reducer&lt;S, I&gt; {
+    fun reduce(state: S, intent: I): S
+}
+
+class GameReducer(private val engine: ClassicEngine) : Reducer&lt;GameUiState, GameIntent&gt; {
+
+    override fun reduce(state: GameUiState, intent: GameIntent): GameUiState = when (intent) {
+        is GameIntent.CellClicked -&gt; applyMove(state, intent.position)
+        GameIntent.Restart -&gt; GameUiState.initial()
+    }
+
+    private fun applyMove(state: GameUiState, position: Position): GameUiState =
+        validate(state, position).fold(
+            onOk = { pos -&gt;
+                val board = engine.place(state.board, state.current, pos)
+                GameUiState(board, state.current.next, engine.status(board))
+            },
+            onErr = { state.copy(error = it) },
+        )
+
+    private fun validate(state: GameUiState, p: Position): Outcome&lt;Position, MoveError&gt; = when {
+        state.status != InProgress -&gt; Outcome.Err(MoveError.GameFinished)
+        p !in state.board -&gt; Outcome.Err(MoveError.OutOfBoard)
+        state.board[p] != Empty -&gt; Outcome.Err(MoveError.CellOccupied)
+        else -&gt; Outcome.Ok(p)
+    }
+}
+
+// ---------- ViewModel: єдина точка входу dispatch ----------
+class GameViewModel : ViewModel() {
+    private val reducer: Reducer&lt;GameUiState, GameIntent&gt; by lazy { GameReducer(ClassicEngine()) }
+    private val bot: Controller = firstFreeBot
+
+    private val _state = MutableStateFlow(GameUiState.initial())
+    val state: StateFlow&lt;GameUiState&gt; = _state.asStateFlow()
+
+    fun dispatch(intent: GameIntent) {
+        _state.value = reducer.reduce(_state.value, intent)
+        botReplyIfNeeded()
+    }
+
+    private fun botReplyIfNeeded() {
+        val s = _state.value
+        if (s.status == InProgress &amp;&amp; s.current == Nought) {
+            val move = bot.chooseMove(s.board, s.current)
+            _state.value = reducer.reduce(s, GameIntent.CellClicked(move))
+        }
+    }
+}
+
+// ---------- «Екран»: показує стан і відправляє наміри ----------
+fun render(s: GameUiState) {
+    for (r in 0 until DIM) {
+        println((0 until DIM).joinToString("") { c -&gt; s.board[r at c].symbol.toString() })
+    }
+    val line = when (val st = s.status) {
+        InProgress -&gt; "Хід: ${s.current.symbol}"
+        Draw -&gt; "Нічия"
+        is Winner -&gt; "Переміг ${st.symbol}"
+    }
+    println(s.error?.let { "$line · помилка: ${it.message}" } ?: line)
+    println()
+}
+
+fun main() {
+    val vm = GameViewModel()
+    val dispatch: Dispatch = vm::dispatch               // посилання на метод
+
+    dispatch(GameIntent.CellClicked(1 at 1))
+    render(vm.state.value)
+
+    dispatch(GameIntent.CellClicked(1 at 1))            // зайнята
+    render(vm.state.value)
+
+    dispatch(GameIntent.CellClicked(5 at 5))            // поза полем
+    render(vm.state.value)
+
+    dispatch(GameIntent.CellClicked(0 at 2))
+    dispatch(GameIntent.CellClicked(2 at 0))            // діагональ 0,2 – 1,1 – 2,0
+    render(vm.state.value)
+
+    dispatch(GameIntent.CellClicked(2 at 2))            // гру завершено
+    render(vm.state.value)
+
+    dispatch(GameIntent.Restart)
+    render(vm.state.value)
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0003-lateinit-delehaty-proiekt.html">«lateinit, делегати властивостей, проєкт MVI — шпаргалка»</a> (уроки 10–13).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0012-vlasnyi-delehat.html">← Попередній урок</a> · <a href="../../../index.html">До карти курсу →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

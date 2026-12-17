@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 4: Інтерфейси: реалізація за замовчуванням і конфлікти</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 4 з 13 · ~8 хв</p>
+  <h1>Інтерфейси: реалізація за замовчуванням і конфлікти</h1>
+  <p class="subtitle">Методи з тілом в інтерфейсі, конфлікт імен і вибір між абстрактним класом та інтерфейсом.</p>
+</header>
+
+<h2>1. Метод із тілом в інтерфейсі</h2>
+<p>Інтерфейс може не лише вимагати, а й <strong>пропонувати</strong> реалізацію. Метод із тілом — реалізація за замовчуванням: клас може її взяти як є або перевизначити. Те саме для властивостей, якщо в них лише <code>get()</code> (поля все одно немає):</p>
+<pre><code>interface Greeter {
+    val name: String                              // абстрактна: значення дасть клас
+
+    fun greet(): String = "Привіт, $name"         // за замовчуванням
+
+    val shout: String                             // властивість без поля — лише getter
+        get() = greet().uppercase()
+}
+
+class Student(override val name: String) : Greeter
+
+class Teacher(override val name: String) : Greeter {
+    override fun greet() = "Доброго дня, $name"   // перевизначили
+}
+
+println(Student("Іра").greet())      // Привіт, Іра
+println(Teacher("Марія").shout)      // ДОБРОГО ДНЯ, МАРІЯ</code></pre>
+<p>Зверніть увагу: <code>shout</code> у <code>Teacher</code> теж «підхопив» нову версію <code>greet()</code> — інтерфейсний код викликає метод через звичайний поліморфізм. Так інтерфейс може мати багату поведінку, а реалізація зводиться до кількох обов’язкових членів.</p>
+<p>Саме так влаштований рушій гри в цьому модулі: інтерфейс <code>CrossNought</code> вимагає <code>update</code> і <code>status</code>, а <code>isFinished</code> реалізує сам через <code>status</code>. Нова реалізація рушія отримує <code>isFinished</code> безкоштовно.</p>
+<h2>2. Конфлікт: два інтерфейси, один метод</h2>
+<p>Що, якщо два інтерфейси мають метод з однаковим підписом і обидва — із тілом?</p>
+<pre><code>interface Walker { fun move(): String = "іду" }
+interface Runner { fun move(): String = "біжу" }
+
+class Athlete : Walker, Runner {
+    override fun move(): String = super&lt;Walker&gt;.move() + " і " + super&lt;Runner&gt;.move()
+}
+
+println(Athlete().move())            // іду і біжу</code></pre>
+<p>Компілятор не вгадує, чию версію взяти, тому **вимагає явного <code>override</code>**. У тілі можна викликати конкретну версію через <code>super&lt;Інтерфейс&gt;.метод()</code> — це відповідь на питання «а чий саме <code>super</code>?». Якщо без змін підходить лише один інтерфейс (<code>class Pedestrian : Walker</code>), конфлікту немає.</p>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Навіщо в <code>Athlete</code> записано <code>super&lt;Walker&gt;.move()</code>, а не просто <code>super.move()</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Це синтаксична примха Kotlin без практичного сенсу</button>
+    <button class="quiz-option" data-choice="B">Базових типів два, треба вказати, чию саме версію викликати</button>
+    <button class="quiz-option" data-choice="C">Щоб викликати метод класу <code>Any</code></button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: super&lt;Тип&gt; уточнює, з якого саме базового типу брати реалізацію." data-wrong="Ні: Athlete має двох «предків» з однаковим move(), тому треба явно сказати, чий саме метод потрібен."></p>
+</div>
+<h2>3. Абстрактний клас чи інтерфейс?</h2>
+<table>
+  <tr><th></th><th><code>abstract class</code></th><th><code>interface</code></th></tr>
+  <tr><td>Стан (поля)</td><td>так</td><td>ні (лише властивості без поля)</td></tr>
+  <tr><td>Конструктор</td><td>так</td><td>ні</td></tr>
+  <tr><td>Скільки можна успадкувати</td><td>один клас</td><td>скільки завгодно</td></tr>
+  <tr><td>Метод із тілом</td><td>так</td><td>так (за замовчуванням)</td></tr>
+  <tr><td>Для чого</td><td>спільна «основа» з даними — «є різновидом»</td><td>здібність чи контракт — «вміє»</td></tr>
+</table>
+<p>Практичне правило: <strong>починайте з інтерфейсу</strong>. Абстрактний клас вибирайте, коли треба зберігати спільний стан чи є спільний конструктор. Перевага інтерфейсу — клас може реалізувати їх кілька й не прив’язаний до єдиного предка.</p>
+<pre><code>abstract class Counter {
+    var count = 0                                 // стан — можливий лише в класі
+        protected set
+    abstract fun step()
+}</code></pre>
+<div class="quiz" data-answer="абстрактний клас|абстрактний|abstract class">
+  <div class="q">Інтерфейс чи абстрактний клас може зберігати поле зі станом (<code>var count</code>)?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Створіть <code>interface Describable</code> з методом <code>fun describe(): String = "Об’єкт"</code>. Реалізуйте його у двох класах: у першому залиште значення за замовчуванням, у другому перевизначте. Додайте другий інтерфейс з тим самим <code>describe()</code> і розв’яжіть конфлікт у класі, що реалізує обидва.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/_VJ6iE7M2?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/_VJ6iE7M2?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-open-abstract-interface-delegation.html">«open, abstract, interface, делегування — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0003-interface-osnovy.html">← Попередній урок</a> · <a href="0005-kompozytsiya-delegation.html">Наступний урок: Композиція та делегування за допомогою by →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

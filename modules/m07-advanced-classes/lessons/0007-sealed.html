@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 7: sealed-ієрархії</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 7 з 13 · ~10 хв</p>
+  <h1>sealed-ієрархії</h1>
+  <p class="subtitle">Замкнений набір підтипів, які можуть нести дані, і вичерпний <code>when</code> без <code>else</code>.</p>
+</header>
+
+<h2>1. Проблема з enum</h2>
+<p>enum із <a href="0006-enum-class.html">попереднього уроку</a> добрий, поки всі значення <strong>однакові за структурою</strong>. Але що, коли варіанти різні: гра закінчилась перемогою гравця (треба знати, якого), нічиєю, або триває? У v1 ми закодували переможців як <code>CROSS_WON</code>, <code>NOUGHT_WON</code> — і дублювали «хто це» в двох місцях.</p>
+<p><a href="../../../glossary/index.html#sealed"><code>sealed</code>-інтерфейси та класи</a> дозволяють описати <strong>замкнений</strong> набір підтипів: усі прямі нащадки відомі компілятору й перелічені в тому самому пакеті/модулі. Нащадки можуть бути різними класами, з різними даними — і при цьому <code>when</code> лишається вичерпним.</p>
+<h2>2. Модель v2: клітинки, гравці, статуси</h2>
+<p>Ось повна ієрархія версії 2 рушія. Спершу діаграма (стрілка — «є різновидом»):</p>
+<pre><code>Cell
+├─&gt; Empty
+└─&gt; Player
+    ├─&gt; Cross
+    └─&gt; Nought
+GameStatus
+├─&gt; InProgress
+├─&gt; Draw
+└─&gt; Winner &lt;─ Player &lt;─ Cell
+    ├─&gt; Cross
+    └─&gt; Nought</code></pre>
+<pre><code>sealed interface Cell
+sealed interface Player : Cell {
+    fun opponent(): Player
+}
+sealed interface GameStatus
+sealed interface Winner : GameStatus, Player      // і статус гри, і гравець
+
+data object Cross : Cell, Player, Winner {
+    override fun opponent(): Player = Nought
+}
+data object Nought : Cell, Player, Winner {
+    override fun opponent(): Player = Cross
+}
+data object Empty : Cell
+data object Draw : GameStatus
+data object InProgress : GameStatus</code></pre>
+<ul>
+  <li><code>sealed interface</code> — ніхто за межами модуля не додасть нових нащадків.</li>
+  <li><code>Cross</code> — <strong>один</strong> об’єкт, який одночасно <code>Cell</code>, <code>Player</code> і <code>Winner</code> (об’єкт може реалізувати кілька інтерфейсів; докладніше про <code>object</code> — <a href="0008-object.html">наступний урок</a>).</li>
+  <li><code>Winner</code> — і статус гри, і гравець: тому перемога хрестиків — це просто значення <code>Cross</code>, а не окреме <code>CROSS_WON</code>. Дублювання зникло.</li>
+  <li><code>data object</code> — те саме, що <code>object</code>, але з нормальним <code>toString</code> (друкує <code>Cross</code>, а не <code>Cross@1b2c3d</code>).</li>
+</ul>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Чому в v2 нема окремого значення «перемогли хрестики» у <code>GameStatus</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Переможець — це <code>Winner</code>, який водночас є <code>Player</code>; <code>Cross</code> уже є таким значенням</button>
+    <button class="quiz-option" data-choice="B">Це забули додати</button>
+    <button class="quiz-option" data-choice="C">Бо <code>sealed</code> не вміє зберігати переможців</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: Cross є і Player, і Winner, тому окреме значення дублювало б його." data-wrong="Ні: це свідомий дизайн — один об’єкт грає кілька ролей через кілька інтерфейсів."></p>
+</div>
+<h2>3. Вичерпний when і smart cast</h2>
+<p>Оскільки набір підтипів замкнений, <code>when</code> над <code>GameStatus</code> вимагає покрити всіх — і не потребує <code>else</code>. Додасте нову гілку в ієрархію — компілятор покаже кожен <code>when</code>, який її не знає. Це та ж перевага, що й у enum, але для <strong>різних за формою</strong> варіантів:</p>
+<pre><code>fun title(s: GameStatus): String = when (s) {
+    InProgress -&gt; "Гра триває"
+    Draw -&gt; "Нічия"
+    Cross -&gt; "Виграли хрестики"
+    Nought -&gt; "Виграли нулики"
+}
+
+fun status(board: List&lt;Cell&gt;): GameStatus {
+    for (line in LINES) {
+        val (a, b, c) = line
+        val x = board[a]
+        if (x is Winner &amp;&amp; x == board[b] &amp;&amp; x == board[c]) return x   // x: Cell → Winner → GameStatus
+    }
+    return if (board.contains(Empty)) InProgress else Draw
+}</code></pre>
+<p>Зверніть увагу на <code>x is Winner</code>: це перевірка «клітинка містить гравця?» (порожня клітинка <code>Empty</code> не є <code>Winner</code>). Після неї <a href="../../../glossary/index.html#smart-cast">smart cast</a> робить <code>x</code> типу <code>Winner</code>, і його можна повернути як <code>GameStatus</code>. Жодного <code>if (x == CROSS) … else …</code> — код став коротшим і точнішим.</p>
+<h2>4. sealed-класи з даними</h2>
+<p>Підтипи можуть бути не лише об’єктами, а й звичайними класами з даними — наприклад <code>data class</code>. Так описують «події» чи «результати», де кожен варіант несе власну інформацію:</p>
+<pre><code>data class Position(val row: Int, val col: Int)
+
+sealed interface Move {
+    data class Place(val pos: Position) : Move   // несе позицію
+    data object Resign : Move                     // даних нема
+}
+
+fun handle(m: Move): String = when (m) {
+    is Move.Place -&gt; "хід у (${m.pos.row}, ${m.pos.col})"   // smart cast до Place
+    Move.Resign -&gt; "гравець здався"
+}</code></pre>
+<p>Для об’єктів (<code>Resign</code>) пишуть просто ім’я; для класів з даними — <code>is Тип</code>, і в гілці доступні його поля. Саме такий прийом лежить в основі сучасних UI-архітектур (події, стани, результати) — до нього ми повернемось у <a href="../../../glossary/index.html#exception">модулі 9</a>.</p>
+<div class="callout"><strong>sealed чи enum?</strong> Усі варіанти однакові й без даних — <code>enum</code>. Варіанти різні за формою чи несуть різні дані, або один об’єкт має грати кілька ролей — <code>sealed</code>.</div>
+<div class="quiz" data-answer="else">
+  <div class="q">Яке слово можна не писати в <code>when</code> над sealed-типом, якщо перелічено всіх нащадків?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Опишіть <code>sealed interface Shape</code> з підтипами <code>Circle(val r: Int)</code>, <code>Rect(val w: Int, val h: Int)</code> і <code>data object Empty</code>. Напишіть <code>fun area(s: Shape): Int</code> через <code>when</code> без <code>else</code> (площа кола — <code>3 * r * r</code>). Додайте <code>Triangle</code> і подивіться, як зміниться компіляція.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/bP8TVyVBO?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/bP8TVyVBO?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-enum-sealed-object-companion.html">«enum, sealed, object, companion — шпаргалка»</a> (уроки 6–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0006-enum-class.html">← Попередній урок</a> · <a href="0008-object.html">Наступний урок: object: одинак і анонімні об’єкти →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

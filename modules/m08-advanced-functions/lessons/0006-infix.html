@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 6: infix-функції</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті функції» · Урок 6 з 11 · ~7 хв</p>
+  <h1>infix-функції</h1>
+  <p class="subtitle">Чому <code>1 to 2</code> читається як фраза і як зробити так само зі своїми функціями.</p>
+</header>
+
+<h2>1. Знайомі приклади</h2>
+<p>Ви вже користувались записом без крапки й дужок: <code>1 until 5</code>, <code>10 downTo 1 step 3</code>, <code>"ключ" to 1</code>. Це не ключові слова, а звичайні функції, оголошені як **<a href="../../../glossary/index.html#infix">infix</a>** — їх можна викликати як <code>лівий функція правий</code>:</p>
+<pre><code>val pair = "ключ" to 1                  // Pair
+(1 until 5).toList()                    // [1, 2, 3, 4]
+(10 downTo 1 step 3).toList()           // [10, 7, 4, 1]
+0b1100 and 0b1010                       // 8   (побітове І)
+1 shl 4                                 // 16  (зсув)</code></pre>
+<h2>2. Власна infix-функція</h2>
+<p>Додайте слово <code>infix</code> перед <code>fun</code>. Дві умови: функція має бути <strong>методом або extension-ом</strong> і мати <strong>рівно один параметр</strong> (без значення за замовчуванням і без <code>vararg</code>):</p>
+<pre><code>data class Position(val row: Int, val col: Int)
+
+infix fun Int.at(col: Int): Position = Position(this, col)
+
+infix fun Int.pow(exp: Int): Int {
+    var result = 1
+    repeat(exp) { result *= this }
+    return result
+}
+
+1 at 2          // Position(row=1, col=2)
+2 pow 10        // 1024</code></pre>
+<p>Звичайний виклик теж працює: <code>1.at(2)</code>. Тому <code>infix</code> — це лише дозвіл на «читабельніший» запис.</p>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Яке оголошення правильне для <code>infix</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A"><code>infix fun Int.add(a: Int, b: Int): Int</code></button>
+    <button class="quiz-option" data-choice="B"><code>infix fun Int.add(a: Int): Int</code></button>
+    <button class="quiz-option" data-choice="C"><code>infix fun add(a: Int): Int</code> (функція верхнього рівня без receiver)</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: receiver (Int.) і рівно один параметр." data-wrong="Ні: потрібен receiver (метод чи extension) і один параметр. У варіанті A параметрів два, у C немає receiver."></p>
+</div>
+<h2>3. Пріоритет</h2>
+<p>Виклик <code>infix</code> має <strong>нижчий пріоритет за арифметику</strong>, але <strong>вищий за порівняння</strong> й <code>==</code>. Тому такі вирази працюють без дужок:</p>
+<pre><code>1 at 2 == Position(1, 2)      // true: спершу at, потім ==
+1 + 1 at 2                    // (1 + 1) at 2 — арифметика раніше</code></pre>
+<p>Якщо ви сумніваєтесь у порядку, поставте дужки — читач вам подякує.</p>
+<h2>4. Інфіксні методи й «фразові» DSL</h2>
+<p><code>infix</code> можна оголосити і як метод класу — тоді виходять запити, правила, умови, що читаються майже як речення:</p>
+<pre><code>class Condition(val text: String) {
+    infix fun and(other: Condition) = Condition("$text І ${other.text}")
+    infix fun or(other: Condition) = Condition("$text АБО ${other.text}")
+}
+
+infix fun String.mustBe(value: String) = Condition("$this = $value")
+
+val rule = ("колір" mustBe "червоний") and ("розмір" mustBe "L")
+// колір = червоний І розмір = L</code></pre>
+<div class="callout"><strong>Коли використовувати.</strong> Коли запис читається як фраза: <code>1 at 2</code>, <code>"ключ" to 1</code>, <code>x shouldBe 3</code> у тестах. Не робіть <code>infix</code> з функцій, назва яких не звучить природно між двома операндами, — у цьому разі звичайний виклик читається краще.</div>
+<div class="quiz" data-answer="1|один|одному">
+  <div class="q">Скільки параметрів може мати <code>infix</code>-функція? (число)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Напишіть <code>infix fun Int.divides(other: Int): Boolean</code> (чи ділиться <code>other</code> на <code>this</code>) і перевірте <code>3 divides 12</code>. Додайте <code>infix fun String.repeatTimes(n: Int): String</code> і порівняйте <code>"ab" repeatTimes 3</code> із <code>"ab".repeat(3)</code>. Поясніть, чому вираз <code>1 at 2 == Position(1, 2)</code> працює без дужок (див. пріоритет).</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m08-l06-infix">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>data class Position(val row: Int, val col: Int)
+
+infix fun Int.at(col: Int): Position = Position(this, col)
+
+infix fun Int.pow(exp: Int): Int {
+    var result = 1
+    repeat(exp) { result *= this }
+    return result
+}
+
+class Condition(val text: String) {
+    infix fun and(other: Condition): Condition = Condition("${this.text} І ${other.text}")   // member infix
+    infix fun or(other: Condition): Condition = Condition("${this.text} АБО ${other.text}")
+}
+
+infix fun String.mustBe(value: String): Condition = Condition("$this = $value")
+
+fun main() {
+    // стандартні infix-функції
+    val pair = "ключ" to 1
+    println(pair)                                          // (ключ, 1)
+    println((1 until 5).toList())                          // [1, 2, 3, 4]
+    println((10 downTo 1 step 3).toList())                 // [10, 7, 4, 1]
+    println(0b1100 and 0b1010)                             // 8
+    println(1 shl 4)                                       // 16
+
+    // власні
+    println(1 at 2)                                        // Position(row=1, col=2)
+    println(2 pow 10)                                      // 1024
+    println(1 at 2 == Position(1, 2))                      // true (порівняння слабше за виклик infix)
+
+    val rule = ("колір" mustBe "червоний") and ("розмір" mustBe "L") or ("акція" mustBe "так")
+    println(rule.text)                                     // колір = червоний І розмір = L АБО акція = так
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-infix-operatory-fun-interface.html">«infix, оператори, fun interface — шпаргалка»</a> (уроки 6–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0005-apply-with-takeif.html">← Попередній урок</a> · <a href="0007-operatory-1.html">Наступний урок: Перевантаження операторів: арифметика і порівняння →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

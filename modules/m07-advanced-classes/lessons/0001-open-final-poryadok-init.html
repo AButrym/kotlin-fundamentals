@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 1: open, final і порядок ініціалізації</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті класи» · Урок 1 з 13 · ~8 хв</p>
+  <h1>open, final і порядок ініціалізації</h1>
+  <p class="subtitle">Хто і що дозволяє перевизначати, і в якому порядку «збираються» об’єкти нащадків.</p>
+</header>
+
+<h2>1. Закрите за замовчуванням</h2>
+<p>У модулі «Класи» ви вже бачили, що клас у Kotlin за замовчуванням закритий (final, див. <a href="../../../glossary/index.html#inheritance">успадкування</a>), а успадкувати його можна лише з <code>open</code>. Те саме правило діє на <strong>кожен член</strong> класу: метод чи властивість можна перевизначити лише тоді, коли вони позначені <code>open</code>.</p>
+<table>
+  <tr><th>Запис</th><th>Що означає</th></tr>
+  <tr><td><code>class A</code></td><td>успадкувати <strong>не можна</strong> (final)</td></tr>
+  <tr><td><code>open class A</code></td><td>успадкувати можна</td></tr>
+  <tr><td><code>fun f()</code></td><td>перевизначити <strong>не можна</strong></td></tr>
+  <tr><td><code>open fun f()</code></td><td>перевизначити можна</td></tr>
+  <tr><td><code>override fun f()</code></td><td>перевизначення; саме <strong>залишається open</strong> для нащадків</td></tr>
+  <tr><td><code>final override fun f()</code></td><td>перевизначення, яке далі перевизначати заборонено</td></tr>
+</table>
+<p>Така суворість — свідомий вибір мови: автор класу має явно вирішити, у яких місцях його клас можна «ламати» нащадками. Усе, що ви не відкрили, — гарантовано працює так, як ви написали.</p>
+<h2>2. final override: закрити ланцюжок</h2>
+<p><code>override</code> не закриває метод: наступний нащадок знову може його змінити. Якщо потрібно зупинити ланцюжок, пишуть <code>final override</code>:</p>
+<pre><code>open class Base(val name: String) {
+    open fun describe(): String = "Base($name)"
+    fun id(): String = "id-$name"                 // без open — final
+}
+
+open class Child(name: String, val level: Int) : Base(name) {
+    final override fun describe(): String =
+        "Child($name, $level) &lt;- " + super.describe()
+}
+
+class GrandChild(name: String) : Child(name, 3) {
+    // override fun describe() = "..."            // помилка: у Child метод final
+}</code></pre>
+<div class="quiz" data-correct="B">
+  <p class="quiz-q">Що станеться, якщо в <code>GrandChild</code> спробувати написати <code>override fun id() = "x"</code>?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Спрацює: id() успадковано, отже його можна змінити</button>
+    <button class="quiz-option" data-choice="B">Помилка компіляції: у Base метод <code>id</code> не позначений <code>open</code></button>
+    <button class="quiz-option" data-choice="C">Спрацює, але з попередженням</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: метод без open — final, перевизначити його не можна ніким і ніде в ланцюжку." data-wrong="Ні: успадкування члена не дає права його перевизначати. Для цього він має бути open (і не final)."></p>
+</div>
+<h2>3. Порядок створення об’єкта</h2>
+<p>Коли ви створюєте <code>GrandChild("Оля")</code>, Kotlin збирає об’єкт <strong>зверху вниз</strong>: спочатку конструктор і <code>init</code> базового класу, потім проміжного, і лише тоді — самого нащадка:</p>
+<pre><code>val g = GrandChild("Оля")
+// Base.init: name=Оля
+// Child.init: level=3
+// GrandChild.init</code></pre>
+<p>Логіка проста: нащадок спирається на частину, що дісталась від предка, тому предок має бути готовий першим. Перелік кроків для кожного класу вам уже знайомий з <a href="../../m05-classes/lessons/0002-konstruktor-init.html">уроку про конструктор та init</a>: параметри → властивості й <code>init</code>-блоки зверху вниз. Просто тепер ця послідовність виконується на кожному рівні ієрархії.</p>
+<div class="quiz" data-answer="Base|базовий|базовий клас">
+  <div class="q">Який клас ініціалізується першим при створенні <code>GrandChild</code>: базовий (<code>Base</code>) чи сам нащадок?</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<h2>4. Пастка: open-член у init базового класу</h2>
+<p>З порядком створення пов’язана найковарніша помилка. Якщо в <code>init</code> (чи конструкторі) <strong>базового</strong> класу звернутись до <code>open</code>-члена, виконається версія нащадка — але нащадок ще <strong>не ініціалізований</strong>:</p>
+<pre><code>open class Greeter {
+    open val title: String = "Пан"
+    init { println("Вітаю, $title") }             // title нащадка ще не встиг ініціалізуватись
+}
+
+class UkGreeter : Greeter() {
+    override val title: String = "Пані"
+}
+
+UkGreeter()      // Вітаю, null  (!)</code></pre>
+<div class="warn">Бачите <code>null</code> у <code>String</code>, який нібито не може бути <code>null</code>? Це наслідок порядку створення: поле ще не отримало значення. Компілятор такий код <strong>не зупиняє</strong> (він компілюється без помилок), а середовища розробки на кшталт IntelliJ IDEA та Android Studio підсвічують його як небезпечний. <strong>Правило:</strong> не викликайте <code>open</code>-методів і не читайте <code>open</code>-властивостей у <code>init</code>/конструкторі.</div>
+<p>Висновок для проєктування: чим менше <code>open</code>-членів, тим менше таких сюрпризів. Відкривайте лише те, що справді має змінюватися — для цього є наступні теми: <a href="0002-abstract-class.html">абстрактні класи</a> та <a href="0003-interface-osnovy.html">інтерфейси</a>.</p>
+
+<h2>5. Практика</h2>
+
+<div class="callout">Створіть <code>open class Vehicle(val brand: String)</code> з <code>open fun wheels(): Int = 4</code> і <code>Truck</code>, що перевизначає <code>wheels()</code> як <code>final override</code> (6 коліс). Спробуйте успадкувати від <code>Truck</code> і перевизначити <code>wheels()</code> — прочитайте повідомлення про помилку. Додайте <code>init</code> з <code>println</code> у кожен клас і перевірте порядок виводу.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-embed"><iframe src="https://pl.kotl.in/h8HmDbbhS?theme=darcula" loading="lazy"></iframe></div>
+<p class="playground-note">Не завантажується? <a href="https://pl.kotl.in/h8HmDbbhS?theme=darcula" target="_blank" rel="noopener">Відкрити напряму →</a></p>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0001-open-abstract-interface-delegation.html">«open, abstract, interface, делегування — шпаргалка»</a> (уроки 1–5).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="index.html">← До змісту модуля</a> · <a href="0002-abstract-class.html">Наступний урок: Абстрактні класи →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

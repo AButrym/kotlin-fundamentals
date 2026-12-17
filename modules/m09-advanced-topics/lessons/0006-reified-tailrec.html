@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Урок 6: reified і tailrec</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<a class="index-link" href="index.html">← Усі уроки</a>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals · Модуль «Просунуті теми» · Урок 6 з 13 · ~8 хв</p>
+  <h1>reified і tailrec</h1>
+  <p class="subtitle">Тип generic-функції під час виконання і рекурсія без росту стеку.</p>
+</header>
+
+<h2>1. Проблема: тип «стирається»</h2>
+<p>На JVM аргументи типу generic-функції під час виконання недоступні (<strong>type erasure</strong>). Тому в звичайній <code>fun &lt;T&gt; …</code> не можна написати перевірку <code>x is T</code>:</p>
+<pre><code>// fun &lt;T&gt; List&lt;*&gt;.bad(): T? {
+//     for (x in this) if (x is T) return x        // помилка: Cannot check for instance of erased type: T
+//     return null
+// }</code></pre>
+<h2>2. reified: тип доступний у тілі</h2>
+<p>Якщо функція <code>inline</code>, тіло <strong>підставляється</strong> в місце виклику — і там тип відомий. Тому параметр типу можна позначити <a href="../../../glossary/index.html#reified"><code>reified</code></a>, і <code>T</code> стане доступним як «справжній» тип:</p>
+<pre><code>inline fun &lt;reified T&gt; List&lt;*&gt;.firstOfType(): T? {
+    for (x in this) if (x is T) return x
+    return null
+}
+
+val mixed = listOf(1, "a", 2.5, "b", 7)
+mixed.firstOfType&lt;String&gt;()      // a
+mixed.firstOfType&lt;Double&gt;()      // 2.5
+mixed.firstOfType&lt;Char&gt;()        // null
+mixed.filterIsInstance&lt;Int&gt;()    // [1, 7] — стандартна reified-функція
+
+inline fun &lt;reified T&gt; typeName(): String = T::class.simpleName ?: "?"
+typeName&lt;String&gt;()               // String</code></pre>
+<p>Ви вже користувались таким: <code>filterIsInstance&lt;T&gt;()</code>, <code>arrayOf&lt;T&gt;()</code>, <code>emptyArray&lt;T&gt;()</code> та інші. <code>reified</code> працює <strong>тільки в inline-функціях</strong> — це відповідь на питання, чому ми вивчали їх разом.</p>
+<div class="quiz" data-correct="A">
+  <p class="quiz-q">Чому <code>reified</code> можна використати лише в <code>inline</code>-функції?</p>
+  <div class="quiz-options">
+    <button class="quiz-option" data-choice="A">Тіло inline-функції підставляється в місце виклику, де тип уже відомий</button>
+    <button class="quiz-option" data-choice="B">Це просто домовленість мови</button>
+    <button class="quiz-option" data-choice="C">Бо reified — прискорювач</button>
+  </div>
+  <p class="quiz-feedback" data-right="Так: після підстановки в тілі «видно» конкретний тип, тому x is T можливе." data-wrong="Ні: причина технічна — без підстановки тип T під час виконання невідомий."></p>
+</div>
+<h2>3. tailrec: рекурсія як цикл</h2>
+<p>Звичайна рекурсія кожним викликом займає місце у стеку. Для глибокої рекурсії це закінчується <code>StackOverflowError</code>. Якщо <strong>рекурсивний виклик є останньою дією</strong> функції (хвостовий), компілятор може замінити його на цикл — для цього функцію позначають <code>tailrec</code>:</p>
+<pre><code>tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+
+tailrec fun sumTo(n: Long, acc: Long = 0): Long =
+    if (n == 0L) acc else sumTo(n - 1, acc + n)        // акумулятор замість «n + sumTo(n - 1)»
+
+sumTo(1_000_000)        // 500000500000 — без переповнення стеку
+
+fun sumToPlain(n: Long): Long = if (n == 0L) 0 else n + sumToPlain(n - 1)
+// sumToPlain(1_000_000) // зазвичай StackOverflowError</code></pre>
+<p>Зверніть увагу: в <code>sumToPlain</code> після рекурсивного виклику ще виконується додавання <code>n + …</code> — виклик <strong>не хвостовий</strong>, <code>tailrec</code> тут не підійшов би (компілятор повідомить, що хвостових викликів немає). Типовий прийом перетворення — додати <strong>акумулятор</strong> параметром.</p>
+<div class="quiz" data-answer="хвостова|хвостовий|tail">
+  <div class="q">Як називають рекурсивний виклик, що є останньою дією функції, — «… рекурсія»? (одне слово)</div>
+  <input type="text" placeholder="відповідь">
+  <button>Перевірити</button>
+  <div class="feedback"></div>
+</div>
+<div class="callout">Рекурсія не завжди кращий вибір: для обходу колекцій цикл або <code>fold</code> читаються простіше. <code>tailrec</code> корисний там, де рекурсивне означення алгоритму природніше за цикл (наприклад, НСД, обхід структур).</div>
+
+<h2>4. Практика</h2>
+
+<div class="callout">Напишіть <code>inline fun &lt;reified T&gt; Any.isOfType(): Boolean = this is T</code> і перевірте <code>"x".isOfType&lt;String&gt;()</code>. Додайте <code>inline fun &lt;reified T&gt; List&lt;*&gt;.countOfType(): Int</code>. Перепишіть <code>factorial(n)</code> у <code>tailrec</code>-форму з акумулятором і порівняйте з циклом.</div>
+
+<h2>🎮 Спробуйте в браузері</h2>
+
+<div class="playground-todo" data-slug="m09-l06-reified-tailrec">
+  <p class="playground-todo-label">🎮 Playground — TODO: створити share-посилання</p>
+  <pre><code>// reified: тип T доступний під час виконання (потрібен inline)
+inline fun &lt;reified T&gt; List&lt;*&gt;.firstOfType(): T? {
+    for (x in this) if (x is T) return x
+    return null
+}
+
+inline fun &lt;reified T&gt; typeName(): String = T::class.simpleName ?: "?"
+
+// без reified перевірка is T неможлива:
+// fun &lt;T&gt; List&lt;*&gt;.bad(): T? { for (x in this) if (x is T) return x; return null }   // помилка
+
+// tailrec: хвостова рекурсія без росту стеку
+tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+
+tailrec fun sumTo(n: Long, acc: Long = 0): Long = if (n == 0L) acc else sumTo(n - 1, acc + n)
+
+// звичайна рекурсія: кожен виклик чекає на результат наступного
+fun sumToPlain(n: Long): Long = if (n == 0L) 0 else n + sumToPlain(n - 1)
+
+fun main() {
+    val mixed = listOf(1, "a", 2.5, "b", 7)
+    println(mixed.firstOfType&lt;String&gt;())           // a
+    println(mixed.firstOfType&lt;Double&gt;())           // 2.5
+    println(mixed.firstOfType&lt;Char&gt;())             // null
+    println(mixed.filterIsInstance&lt;Int&gt;())         // [1, 7]  — стандартна reified-функція
+
+    println(typeName&lt;String&gt;())                    // String
+    println(typeName&lt;Int&gt;())                       // Int
+
+    println(gcd(48, 18))                           // 6
+    println(sumTo(1_000_000))                      // 500000500000
+    println(sumToPlain(1000))                      // 500500
+    // sumToPlain(1_000_000)                       // StackOverflowError
+}</code></pre>
+</div>
+
+<h2>Довідка</h2>
+
+<p><a href="../reference/0002-inline-vyniatky-result.html">«inline, reified, винятки, Result — шпаргалка»</a> (уроки 5–9).</p>
+
+<footer class="lesson-footer">
+  <p>Щось незрозуміло або є питання по темі? Питайте у вашого викладача — це саме те, для чого він тут.</p>
+  <p><a href="0005-inline.html">← Попередній урок</a> · <a href="0007-vyniatky.html">Наступний урок: Винятки: try, catch, finally →</a></p>
+</footer>
+
+</div>
+<script src="../../../assets/quiz.js"></script>
+</body>
+</html>

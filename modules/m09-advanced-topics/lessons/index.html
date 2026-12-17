@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Kotlin Fundamentals — Просунуті теми</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="page">
+
+<nav class="breadcrumbs"><a href="../../../index.html">Карта курсу</a><span class="sep">/</span>М09 · Просунуті теми · <a href="../../../glossary/index.html">Індекс термінів</a></nav>
+
+<header class="lesson-header">
+  <p class="eyebrow">Kotlin Fundamentals</p>
+  <h1>Модуль «Просунуті теми»</h1>
+  <p class="subtitle">13 коротких уроків (≤10 хв кожен). Проходьте по порядку. Фінал курсу — «Хрестики-нулики» з модулів 7–8 отримують архітектуру з <code>ViewModel</code>, <code>Intent</code> і <code>State</code>; код придатний для перенесення в Android-проєкт.</p>
+</header>
+
+<div class="callout"><strong>Що потрібно знати перед початком:</strong> лямбди й функції вищого порядку (модуль 4), класи та успадкування (модуль 5), колекції (модуль 6), інтерфейси, <code>sealed</code>, <code>object</code>, делегування класів (модуль 7), extension-функції, <code>fun interface</code>, замикання (модуль 8), null-безпека (модуль 2).</div>
+
+<h2>Блок 1 · Generics і типи</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>1</td>
+    <td><a href="0001-generics-osnovy.html">Generics: параметри типу</a></td>
+    <td>Generic-клас і функція, виведення типу, чому не <code>Any</code>.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td><a href="0002-obmezhennya-typu.html">Обмеження параметра типу</a></td>
+    <td><code>T : Comparable&lt;T&gt;</code>, <code>where</code>, <code>T : Any</code>, nullable і generics.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td><a href="0003-variance.html">Variance: out і in</a></td>
+    <td><code>out</code>, <code>in</code>, інваріантність, use-site проєкції; посилання на статтю.</td>
+    <td>~10 хв</td>
+  </tr>
+  <tr>
+    <td>4</td>
+    <td><a href="0004-typealias.html">typealias: імена для типів</a></td>
+    <td><code>typealias</code>: довгі й функціональні типи, generic-псевдоніми, пастка «не новий тип».</td>
+    <td>~7 хв</td>
+  </tr>
+</table>
+<h2>Блок 2 · inline, помилки та Result</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>5</td>
+    <td><a href="0005-inline.html">inline, noinline, crossinline</a></td>
+    <td>Ціна лямбд, <code>inline</code>, non-local <code>return</code>, <code>noinline</code>, <code>crossinline</code>.</td>
+    <td>~10 хв</td>
+  </tr>
+  <tr>
+    <td>6</td>
+    <td><a href="0006-reified-tailrec.html">reified і tailrec</a></td>
+    <td><code>reified</code> і type erasure; <code>tailrec</code> та акумулятор.</td>
+    <td>~8 хв</td>
+  </tr>
+  <tr>
+    <td>7</td>
+    <td><a href="0007-vyniatky.html">Винятки: try, catch, finally</a></td>
+    <td><code>try</code>/<code>catch</code>/<code>finally</code>, ієрархія, <code>throw</code>, <code>Nothing</code>.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>8</td>
+    <td><a href="0008-require-vlasni-vyniatky.html">require, check, error і власні винятки</a></td>
+    <td><code>require</code>/<code>check</code>/<code>error</code>/<code>TODO</code>, власні винятки, виняток чи значення.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>9</td>
+    <td><a href="0009-result.html">Result: помилка як значення</a></td>
+    <td><code>runCatching</code>, <code>getOrElse</code>, <code>fold</code>; власний sealed <code>Outcome&lt;out T, out E&gt;</code>.</td>
+    <td>~10 хв</td>
+  </tr>
+</table>
+<h2>Блок 3 · Властивості та делегати</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>10</td>
+    <td><a href="0010-lateinit.html">lateinit</a></td>
+    <td><code>lateinit var</code>, <code>isInitialized</code>, обмеження й застереження.</td>
+    <td>~7 хв</td>
+  </tr>
+  <tr>
+    <td>11</td>
+    <td><a href="0011-lazy-observable.html">Делегування властивостей: lazy, observable, vetoable</a></td>
+    <td><code>by lazy</code>, <code>Delegates.observable</code>, <code>Delegates.vetoable</code>.</td>
+    <td>~9 хв</td>
+  </tr>
+  <tr>
+    <td>12</td>
+    <td><a href="0012-vlasnyi-delehat.html">Власний делегат властивості</a></td>
+    <td><code>getValue</code>/<code>setValue</code>, <code>ReadWriteProperty</code>, <code>by this::prop</code>.</td>
+    <td>~9 хв</td>
+  </tr>
+</table>
+<h2>Блок 4 · Підсумок курсу: Intent/State у ViewModel</h2>
+<table>
+  <tr><th>№</th><th>Урок</th><th>Що покриває</th><th>Час</th></tr>
+  <tr>
+    <td>13</td>
+    <td><a href="0013-tic-tac-toe-mvi.html">Проєкт: «Хрестики-нулики» → ViewModel та Intent/State</a></td>
+    <td>Intent/State/Reducer/ViewModel; код, придатний для Android.</td>
+    <td>~10 хв</td>
+  </tr>
+</table>
+
+<h3 style="margin-top:32px">Довідкові матеріали</h3>
+<table>
+  <tr><th>Документ</th><th>Опис</th></tr>
+  <tr><td><a href="../reference/0001-generics-typealias.html">Generics, variance, typealias — шпаргалка</a></td><td>generics, variance, typealias (уроки 1–4)</td></tr>
+  <tr><td><a href="../reference/0002-inline-vyniatky-result.html">inline, reified, винятки, Result — шпаргалка</a></td><td>inline, reified, tailrec, винятки, Result (уроки 5–9)</td></tr>
+  <tr><td><a href="../reference/0003-lateinit-delehaty-proiekt.html">lateinit, делегати властивостей, проєкт MVI — шпаргалка</a></td><td>lateinit, делегати, проєкт MVI (уроки 10–13)</td></tr>
+</table>
+
+<h3 style="margin-top:32px">Android-версія проєкту</h3>
+<p>Файл <code>modules/m09-advanced-topics/android/GameViewModel.kt</code> у репозиторії — той самий код, що й в уроці 13, але з реальними імпортами <code>androidx.lifecycle.ViewModel</code> і <code>kotlinx.coroutines.flow</code> (без заглушок Playground).</p>
+
+<p><a href="../../m08-advanced-functions/lessons/index.html">← Попередній модуль: Просунуті функції</a> · <a href="../../../index.html">До карти курсу →</a></p>
+
+</div>
+</body>
+</html>
